@@ -107,6 +107,7 @@ function hydrateFromTerritoryConfig() {
         OCCUPIED_TERRITORY_CONFIG.imageUrl,
         OCCUPIED_TERRITORY_CONFIG.imageBounds,
         OCCUPIED_TERRITORY_CONFIG.opacity,
+        1,
         OCCUPIED_TERRITORY_CONFIG.zIndex
     );
 }
@@ -628,9 +629,10 @@ function updateAllOutputs() {
 
     const imageUrl = state.currentImageUrlForConfig || OCCUPIED_TERRITORY_CONFIG.imageUrl;
     const opacity = Number(els.opacityRange.value);
+    const contrast = Number(els.contrastRange.value);
     const zIndex = Number(els.zIndexInput.value);
 
-    renderSnippet(imageUrl, state.currentBounds, opacity, zIndex);
+    renderSnippet(imageUrl, state.currentBounds, opacity, contrast, zIndex);
 }
 
 function updateBoundsDisplay(bounds) {
@@ -653,22 +655,33 @@ function updateBoundsDisplay(bounds) {
     els.boundEast.textContent = east.toFixed(6);
 }
 
-function renderSnippet(imageUrl, bounds, opacity, zIndex) {
+function renderSnippet(imageUrl, bounds, opacity, contrast, zIndex) {
     const south = Number(bounds[0][0].toFixed(6));
     const west = Number(bounds[0][1].toFixed(6));
     const north = Number(bounds[1][0].toFixed(6));
     const east = Number(bounds[1][1].toFixed(6));
 
-    const safeImageUrl = String(imageUrl).replace(/'/g, "\\'");
+    const ref = state.activeManifestRef;
+    const entry = {};
 
-    els.configSnippet.value = [
-        'export const OCCUPIED_TERRITORY_CONFIG = {',
-        `    imageUrl: '${safeImageUrl}',`,
-        `    imageBounds: [[${south}, ${west}], [${north}, ${east}]],`,
-        `    opacity: ${Number(opacity).toFixed(2)},`,
-        `    zIndex: ${Number(zIndex)}`,
-        '};'
-    ].join('\n');
+    if (ref?.manifest === 'battles') {
+        entry.battleId = ref.battleId;
+    } else if (ref?.manifest === 'free-territories') {
+        entry.id = ref.id;
+    }
+
+    const presetName = (els.presetName.value || '').trim();
+    if (presetName) {
+        entry.name = presetName;
+    }
+
+    entry.imageUrl = imageUrl;
+    entry.imageBounds = [[south, west], [north, east]];
+    entry.opacity = Number(Number(opacity).toFixed(2));
+    entry.contrast = Number(Number(contrast).toFixed(2));
+    entry.zIndex = Number(zIndex);
+
+    els.configSnippet.value = JSON.stringify(entry, null, 2);
 }
 
 function copySnippet() {
