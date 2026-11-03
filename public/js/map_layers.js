@@ -19,6 +19,7 @@ import { formatCampaignDate } from './utils/dateUtils.js';
 import { catmullRomSpline } from './utils/splineUtils.js';
 import { icons, OCCUPIED_TERRITORY_CONFIG, LAYER_MAPPING, API_ENDPOINTS } from './config.js';
 import { updateLegend } from './legend.js';
+import { toggleTimeline } from './handlers/timelineSlider.js';
 
 const CAMPAIGN_LINE_COLORS = [
     '#e74c3c', '#2980b9', '#27ae60', '#f39c12', '#8e44ad', '#16a085', '#d35400', '#2c3e50'
@@ -460,6 +461,7 @@ export function showFreeTerritories() {
 
     layerState.isFreeTerritoriesLayerVisible = true;
     loadDefaultText('assets/territory/free-territories.md');
+    toggleTimeline(true);
     refreshFreeTerritoryOverlays();
 }
 
