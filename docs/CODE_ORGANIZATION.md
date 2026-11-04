@@ -113,7 +113,7 @@ public/js/
 - **Functions**:
   - `handleYearFilter(year)`: Handle year selection
   - `handleMonthFilter(month)`: Handle month selection
-  - `handleCalendarToggle()`: Toggle calendar UI
+  - `initializeFilterHandlers()`: Initialise the always-visible timeline
   - `clearYearFilter()`: Reset filters
 - **Benefits**: Separates UI event handling from business logic
 

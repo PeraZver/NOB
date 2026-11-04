@@ -10,8 +10,7 @@
  */
 
 import layerState from '../layerState.js';
-import { refreshAllVisibleLayers } from '../map_layers.js';
-import { toggleTimeline, resetTimeline, initializeTimeline } from './timelineSlider.js';
+import { resetTimeline, initializeTimeline } from './timelineSlider.js';
 
 /**
  * Clear year and month filter
@@ -20,32 +19,6 @@ export function clearYearFilter() {
     layerState.selectedYear = null;
     layerState.selectedMonth = null;
     resetTimeline();
-}
-
-/**
- * Handle calendar toggle button - now toggles timeline slider
- */
-export function handleCalendarToggle() {
-    const timelineContainer = document.getElementById('timelineContainer');
-    const calendarButton = document.getElementById('toggleYearsMenu');
-    
-    if (!timelineContainer || !calendarButton) {
-        return;
-    }
-    
-    if (timelineContainer.classList.contains('visible')) {
-        // Hide timeline
-        toggleTimeline(false);
-        
-        // Clear year and month filters
-        clearYearFilter();
-        
-        // Refresh all visible layers to remove filter
-        refreshAllVisibleLayers();
-    } else {
-        // Show timeline
-        toggleTimeline(true);
-    }
 }
 
 /**

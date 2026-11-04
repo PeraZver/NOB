@@ -14,61 +14,29 @@ let modalEscapeListenerAdded = false;
  * Initialize menu handlers for submenus and modals
  */
 export function initializeMenuHandlers() {
-    // Territories submenu toggle
-    const territoriesButton = document.getElementById('toggleTerritories');
-    const territoriesSubmenu = document.getElementById('territoriesSubmenu');
-    
-    if (territoriesButton && territoriesSubmenu) {
-        territoriesButton.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleSubmenu(territoriesSubmenu, territoriesButton);
-            // Close other submenus
-            closeOtherSubmenus('territoriesSubmenu');
-        });
-    }
-    
-    // Formations submenu toggle
-    const formationsButton = document.getElementById('toggleFormations');
-    const formationsSubmenu = document.getElementById('formationsSubmenu');
-    
-    if (formationsButton && formationsSubmenu) {
-        formationsButton.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleSubmenu(formationsSubmenu, formationsButton);
-            // Close other submenus
-            closeOtherSubmenus('formationsSubmenu');
-        });
-    }
-    
-    // Campaigns submenu toggle
-    const campaignsButton = document.getElementById('toggleCampaigns');
-    const campaignsSubmenu = document.getElementById('campaignsSubmenu');
-    
-    if (campaignsButton && campaignsSubmenu) {
-        campaignsButton.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleSubmenu(campaignsSubmenu, campaignsButton);
-            // Close other submenus
-            closeOtherSubmenus('campaignsSubmenu');
-        });
-    }
-    
-    // About button
+    // Accordion headers (Formations, Campaigns): only one open at a time
+    document.querySelectorAll('.acc > .acc-header').forEach(header => {
+        header.addEventListener('click', () => toggleAccordion(header.parentElement));
+    });
+
+    // About link
     const aboutButton = document.getElementById('toggleAbout');
     if (aboutButton) {
-        aboutButton.addEventListener('click', () => {
+        aboutButton.addEventListener('click', (e) => {
+            e.preventDefault();
             showAboutModal();
         });
     }
-    
-    // Close submenus when clicking outside
-    document.addEventListener('click', (e) => {
-        const menuSection = document.querySelector('.menu-section');
-        if (menuSection && !menuSection.contains(e.target)) {
-            closeAllSubmenus();
-        }
-    });
-    
+
+    // Overlay helper opens in a new tab
+    const overlayHelper = document.getElementById('toggleOverlayHelper');
+    if (overlayHelper) {
+        overlayHelper.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.open('/overlay-helper.html', '_blank');
+        });
+    }
+
     // Add global Escape key listener for About modal (only once)
     if (!modalEscapeListenerAdded) {
         document.addEventListener('keydown', (e) => {
@@ -84,50 +52,23 @@ export function initializeMenuHandlers() {
 }
 
 /**
- * Toggle submenu visibility
+ * Open or close one accordion, closing the others
  */
-function toggleSubmenu(submenu, button) {
-    const isActive = submenu.classList.contains('active');
-    
-    if (isActive) {
-        submenu.classList.remove('active');
-        button.classList.remove('active');
-    } else {
-        submenu.classList.add('active');
-        button.classList.add('active');
+function toggleAccordion(accordion) {
+    const shouldOpen = !accordion.classList.contains('open');
+    document.querySelectorAll('.acc').forEach(acc => setAccordionState(acc, false));
+    setAccordionState(accordion, shouldOpen);
+}
+
+/**
+ * Apply the open/closed state to an accordion and its arrow
+ */
+function setAccordionState(accordion, open) {
+    accordion.classList.toggle('open', open);
+    const arrow = accordion.querySelector('.acc-arrow');
+    if (arrow) {
+        arrow.textContent = open ? '▾' : '▸';
     }
-}
-
-/**
- * Close all submenus except the specified one
- */
-function closeOtherSubmenus(exceptSubmenuId) {
-    const submenuIds = ['territoriesSubmenu', 'formationsSubmenu', 'campaignsSubmenu'];
-    submenuIds.forEach(id => {
-        if (id !== exceptSubmenuId) {
-            const submenu = document.getElementById(id);
-            if (submenu) {
-                submenu.classList.remove('active');
-            }
-            // Also remove active class from corresponding button
-            const buttonId = id.replace('Submenu', '').replace(/^(.)/, (match) => 'toggle' + match.toUpperCase());
-            const button = document.getElementById(buttonId);
-            if (button) {
-                button.classList.remove('active');
-            }
-        }
-    });
-}
-
-/**
- * Close all submenus
- */
-function closeAllSubmenus() {
-    const submenus = document.querySelectorAll('.submenu');
-    submenus.forEach(submenu => submenu.classList.remove('active'));
-    
-    const menuButtons = document.querySelectorAll('.menu-button');
-    menuButtons.forEach(button => button.classList.remove('active'));
 }
 
 /**

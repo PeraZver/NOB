@@ -19,7 +19,6 @@ import { formatCampaignDate } from './utils/dateUtils.js';
 import { catmullRomSpline } from './utils/splineUtils.js';
 import { icons, OCCUPIED_TERRITORY_CONFIG, LAYER_MAPPING, API_ENDPOINTS } from './config.js';
 import { updateLegend } from './legend.js';
-import { toggleTimeline } from './handlers/timelineSlider.js';
 
 const CAMPAIGN_LINE_COLORS = [
     '#e74c3c', '#2980b9', '#27ae60', '#f39c12', '#8e44ad', '#16a085', '#d35400', '#2c3e50'
@@ -110,6 +109,7 @@ function ensureCampaignMovementLegend() {
 }
 
 function updateCampaignMovementLegend() {
+    document.dispatchEvent(new CustomEvent('nob:layers-changed'));
     const legend = ensureCampaignMovementLegend();
     if (!legend) {
         return;
@@ -461,7 +461,6 @@ export function showFreeTerritories() {
 
     layerState.isFreeTerritoriesLayerVisible = true;
     loadDefaultText('assets/territory/free-territories.md');
-    toggleTimeline(true);
     refreshFreeTerritoryOverlays();
 }
 
@@ -726,89 +725,6 @@ export function showCrimes() {
             .catch(error => console.error('Error fetching crimes:', error));
     }
 }
-
-// Function to show only brigades that have campaign data (Movement button)
-export function showBrigadesWithCampaigns() {
-    // Close sidebar if it was showing something else
-    const sidebar = document.getElementById('sidebar');
-    const content = document.getElementById('content');
-    
-    // If brigades with campaigns are already visible, toggle them off
-    if (layerState.isBrigadesLayerVisible && layerState.brigadesLayer) {
-        map.removeLayer(layerState.brigadesLayer);
-        layerState.brigadesLayer = null;
-        layerState.isBrigadesLayerVisible = false;
-        clearAllCampaignMovements();
-        updateLegend();
-        
-        // Hide sidebar
-        sidebar.classList.remove('visible');
-        content.classList.remove('visible');
-        hideMapInfoOverlay();
-        
-        // Hide Campaign button
-        const campaignButton = document.getElementById('toggleCampaign');
-        if (campaignButton) {
-            campaignButton.style.display = 'none';
-        }
-        layerState.selectedBrigadeId = null;
-        return;
-    }
-    
-    // Fetch brigades data
-    fetch(API_ENDPOINTS.brigades)
-        .then(response => response.json())
-        .then(data => {
-            // Filter to only brigades with campaigns
-            const brigadesWithCampaigns = data.filter(brigade => brigade.has_campaigns);
-            
-            // Store all data for filtering
-            layerState.allLayerData['brigadesLayer'] = brigadesWithCampaigns;
-            
-            // Filter data based on selected year/month range
-            const filteredData = filterDataByYear(
-                brigadesWithCampaigns, 
-                layerState.selectedYear, 
-                layerState.selectedMonth,
-                layerState.selectedYearStart,
-                layerState.selectedMonthStart,
-                layerState.selectedYearEnd,
-                layerState.selectedMonthEnd
-            );
-            
-            const newLayer = L.layerGroup().addTo(map);
-            filteredData.forEach(item => {
-                const icon = icons.brigades || L.Icon.Default;
-                const marker = createMarker(item, icon, handleBrigadeMarkerClick);
-                if (marker) {
-                    newLayer.addLayer(marker);
-                } else {
-                    console.warn(`Skipping null marker for brigade: ${item.name}`);
-                }
-            });
-
-            layerState.brigadesLayer = newLayer;
-            layerState.isBrigadesLayerVisible = true;
-            layerState.currentLayerName = 'Brigades';
-            updateLegend();
-
-            // Show sidebar
-            sidebar.classList.add('visible');
-            content.classList.add('visible');
-            
-            // Update the sidebar with info about Movement layer
-            updateSidebar(`
-                <h1>Brigade Movements</h1>
-                <p>This layer shows brigades that have documented campaign movements.</p>
-                <p>Click on a brigade marker to see details. If the brigade has campaign data, a campaign trail button will appear.</p>
-                <p><strong>Showing ${filteredData.length} brigade(s) with movement data.</strong></p>
-            `);
-                // Load default markdown for brigades layer
-                loadDefaultText('assets/brigades/brigades.md');
-        })
-        .catch(error => console.error('Error fetching brigades with campaigns:', error));
-}
-
 
 // Function to remove a layer from the map
 export function removeLayer(layerName) {

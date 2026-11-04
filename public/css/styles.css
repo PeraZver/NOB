@@ -2,15 +2,15 @@
 
 .app-version-badge {
     position: fixed;
-    top: 12px;
-    right: 16px;
+    bottom: 10px;
+    left: 16px;
     z-index: 2000;
-    background: rgba(0, 0, 0, 0.72);
+    background: rgba(0, 0, 0, 0.45);
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 999px;
-    padding: 6px 12px;
-    font-size: 12px;
+    padding: 3px 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.04em;
     font-family: Arial, sans-serif;
@@ -18,198 +18,325 @@
     user-select: none;
 }
 
+:root {
+    --nob-text: #f5f0e7;
+    --nob-soft: rgba(245, 240, 231, 0.72);
+    --nob-accent: #d4d4d4;
+    --nob-slate: #1d2a38;
+}
+
+* {
+    box-sizing: border-box;
+}
+
 body {
-	font-family: Arial, sans-serif;
-	text-align: center;
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    background: #111;
+}
+
+/* Layout: left sidebar + full-height map area */
+.container {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(340px, 30vw) 1fr;
+    height: 100vh;
+}
+
+.app-sidebar {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 28px 22px 48px;
+    color: var(--nob-text);
+    background: linear-gradient(180deg, rgba(18, 28, 39, 0.96), rgba(33, 47, 61, 0.92));
+    border-right: 1px solid #ffffff14;
+    z-index: 1001;
+}
+
+.app-sidebar::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: -1;
+    aspect-ratio: 1794 / 1008;
+    background: url("../img/1st_croatian_batallion.jpg") top center / 100% 100% no-repeat;
+    opacity: 0.5;
+    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+    pointer-events: none;
 }
 
 .title {
-    text-align: center;
-    margin-top: 10px;
-    margin-bottom: 10px;
-    font-size: 42px;
-    font-weight: bold;
-    font-family: 'Russo One', sans-serif; /* Bold, geometric font */
+    margin-bottom: 60px;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
 }
 
 .main-title {
-    font-size: 72px; /* Large, monumental font size */
-    font-weight: bold;
-    color: black;
-    letter-spacing: 5px; /* Add spacing between letters */
-    display: block; /* Ensure block-level alignment */
+    display: block;
+    font: 700 65px "Russo One", Impact, sans-serif;
+    letter-spacing: 0.25em;
+    color: var(--nob-text);
 }
 
 .subtitle {
-    font-size: 18px; /* Smaller font size for subtitle */
-    font-weight: normal;
-    color: black;
-    font-family: 'Red October', sans-serif;
-    letter-spacing: 1px; /* Slight spacing for readability */
-    display: block; /* Ensure block-level alignment */
+    display: block;
+    font-size: 15px;
+    color: var(--nob-soft);
 }
-
-.container {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.menu-wrapper {
-    display: flex;
-    flex-direction: column; /* search above menu */
-    align-items: flex-end;  /* right-align both elements */
-    position: relative;
-}
-
 
 .menu-section {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    z-index: 1001;
+    flex: 1;
 }
 
-.menu {
-    display: flex;
-    justify-content: space-between; /* Spread items across the menu */
-    align-items: center; /* Align items vertically */
-    list-style-type: none;
-    padding: 0;
-}
-
-.menu li {
-    margin: 0 15px;
-    cursor: pointer;
-    /* Removed padding, background, and border - these are now only on the button/direct content */
-}
-
-.calendar-button {
-    font-size: 20px;
-    padding: 7px 15px;
-    background-color: #f0f0f0;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-}
-
-.calendar-button:hover {
-    background-color: #bbdefb;
-}
-
-.calendar-button.active {
-    background-color: #2196F3;
-    color: white;
-}
-
-/* Menu items with submenus */
-.menu-item-with-submenu {
+/* Search (style taken from the RAG project) */
+.search-container {
     position: relative;
-    margin: 0 15px;
-    list-style: none;
-    padding: 0;
+    margin: 12px 0;
+    color: rgba(245, 240, 231, 0.7);
 }
 
-.menu-button {
-    cursor: pointer;
-    padding: 10px 20px;
-    background-color: #f0f0f0;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    transition: background-color 0.3s, box-shadow 0.3s;
-    font-size: 16px;
-    font-family: Arial, sans-serif;
+.search-icon {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+#search-box {
+    width: 100%;
+    padding: 6px 12px 6px 30px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--nob-text);
+    font: inherit;
+    font-size: 1rem;
+}
+
+#search-box::placeholder {
+    color: rgba(245, 240, 231, 0.6);
+}
+
+#search-box:focus {
     outline: none;
+    border-color: rgba(255, 255, 255, 0.5);
 }
 
-.menu-button:hover {
-    background-color: #e0e0e0;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-}
-
-.menu-button.active {
-    background-color: #d0d0d0;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
-}
-
-.menu-button-item {
-    cursor: pointer;
-    padding: 10px 20px;
-    background-color: #f0f0f0;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    transition: background-color 0.3s, box-shadow 0.3s;
-    list-style: none;
-}
-
-.menu-button-item:hover {
-    background-color: #e0e0e0;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-}
-
-/* Campaign Trail Button - styled like other menu buttons */
-#toggleCampaign {
-    cursor: pointer;
-    padding: 7px 15px;
-    background-color: #f0f0f0;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    transition: background-color 0.3s, box-shadow 0.3s;
-    list-style: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-#toggleCampaign:hover {
-    background-color: #e0e0e0;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-}
-
-/* Submenu styles */
-.submenu {
+.suggestions {
     display: none;
     position: absolute;
-    top: 100%;
     left: 0;
-    background-color: white;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    list-style: none;
-    padding: 0;
-    margin-top: 5px;
-    min-width: 150px;
-    z-index: 101;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    z-index: 2000;
+    background: var(--nob-slate);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    text-align: left;
 }
 
-.submenu.active {
+.suggestions div {
+    padding: 8px 10px;
+    font-size: 1rem;
+    color: var(--nob-text);
+    cursor: pointer;
+}
+
+.suggestions div:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* Accordions and toggle buttons */
+.acc,
+.acc-toggle {
+    margin-bottom: 10px;
+    border-radius: 12px;
+    background: #ffffff0d;
+    border: 1px solid #ffffff1f;
+    color: var(--nob-text);
+}
+
+.acc {
+    overflow: hidden;
+}
+
+.acc-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--nob-text);
+    font: 700 18px "Segoe UI", Arial, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: left;
+    cursor: pointer;
+}
+
+.acc-toggle {
+    border: 1px solid #ffffff1f;
+}
+
+.acc-toggle:hover,
+.acc-header:hover {
+    background: #ffffff14;
+}
+
+.acc.open > .acc-header {
+    background: #ffffff1c;
+}
+
+.acc-arrow {
+    color: var(--nob-soft);
+    font-weight: 400;
+    width: 12px;
+}
+
+.acc.has-active > .acc-header,
+.acc > .acc-header.has-active {
+    box-shadow: inset 3px 0 0 var(--nob-accent);
+}
+
+.acc-body {
+    display: none;
+    padding: 6px 10px 12px;
+}
+
+.acc.open > .acc-body {
     display: block;
 }
 
-.submenu li {
-    margin: 0;
-    padding: 10px 20px;
+#campaignList {
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.acc-empty {
+    padding: 8px 6px;
+    color: var(--nob-soft);
+    font-size: 12px;
+}
+
+.opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px;
+    border-radius: 8px;
     cursor: pointer;
-    transition: background-color 0.2s;
-    border: 1px solid #ddd;
-    border-radius: 0;
-    background-color: transparent;
+    user-select: none;
+    text-align: left;
+    font-size: 16px;
 }
 
-.submenu li:hover {
-    background-color: #f0f0f0;
-    box-shadow: none;
+.opt:hover {
+    background: #ffffff10;
 }
 
-.submenu li:first-child {
-    border-top-left-radius: 5px;
-    border-top-right-radius: 5px;
+.opt img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    flex: none;
 }
 
-.submenu li:last-child {
-    border-bottom-left-radius: 5px;
-    border-bottom-right-radius: 5px;
+.opt-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.opt-count {
+    font-style: normal;
+    color: var(--nob-soft);
+    font-size: 14px;
+}
+
+.cb {
+    margin-left: auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 2px solid #ffffff66;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    flex: none;
+}
+
+.opt.on .cb,
+.acc-toggle.on .cb {
+    background: var(--nob-accent);
+    border-color: var(--nob-accent);
+    color: #222;
+}
+
+.opt.on .cb::after,
+.acc-toggle.on .cb::after {
+    content: "✓";
+}
+
+.acc-toggle .cb {
+    margin-left: auto;
+}
+
+.campaign-opt.on {
+    background: #ffffff1c;
+    box-shadow: inset 3px 0 0 #e74c3c;
+}
+
+/* Campaign trail button (shown when a brigade marker with campaign data is clicked) */
+#toggleCampaign {
+    margin-bottom: 10px;
+}
+
+.menu-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: auto;
+    padding-top: 12px;
+    font-size: 12px;
+}
+
+.menu-footer a {
+    color: var(--nob-soft);
+    text-decoration: none;
+}
+
+.menu-footer a:hover {
+    color: var(--nob-text);
+    text-decoration: underline;
+}
+
+/* Map area */
+.map-area {
+    position: relative;
+    height: 100vh;
+    overflow-y: auto;
+    background: #fff;
+}
+
+.map-stage {
+    position: relative;
+    height: 100vh;
 }
 
 /* About Modal Styles */
@@ -312,26 +439,19 @@ body {
 
 /* Timeline Slider Styles */
 .timeline-container {
-    width: 100%;
-    max-height: 0;
-    overflow: hidden;
-    opacity: 0;
-    transition: max-height 0.4s ease-out, opacity 0.4s ease-out, margin-top 0.4s ease-out;
-    margin-top: 0;
-}
-
-.timeline-container.visible {
-    max-height: 120px;
-    opacity: 1;
-    margin-top: 20px;
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 10px;
+    z-index: 500;
+    pointer-events: none;
 }
 
 .timeline-slider-wrapper {
     position: relative;
-    width: 80%;
-    max-width: none;
+    width: 100%;
     margin: 0 auto;
-    padding: 5px 10px 60px 10px; /* User-specified: compact top, generous bottom for full visibility */
+    padding: 5px 10px 60px 10px;
     box-sizing: border-box;
 }
 
@@ -349,16 +469,17 @@ body {
 
 .timeline-tick {
     width: 1px;
-    background-color: #666;
-    height: 10px; /* User-specified: standard height for all devices */
+    background-color: var(--nob-slate);
+    box-shadow: 0 0 0 1px #ffffffaa;
+    height: 10px;
     position: relative;
 }
 
 .timeline-tick.first,
 .timeline-tick.last,
 .timeline-tick.january {
-    height: 20px; /* User-specified: 2× regular ticks (100% larger) */
-    background-color: #333;
+    height: 20px;
+    width: 2px;
 }
 
 /* Track fill between sliders */
@@ -367,13 +488,13 @@ body {
     top: 29px;
     left: 10px;
     height: 8px;
-    background: #2196F3;
+    background: var(--nob-slate);
     pointer-events: none;
     border-radius: 5px;
     z-index: 1;
 }
 
-/* Background track - translucent gray */
+/* Background rail */
 .timeline-slider-wrapper::before {
     content: '';
     position: absolute;
@@ -381,7 +502,9 @@ body {
     left: 10px;
     right: 10px;
     height: 8px;
-    background: rgba(224, 224, 224, 0.6); /* Translucent gray */
+    background: #fff;
+    border: 1px solid var(--nob-slate);
+    box-shadow: 0 0 0 2px #ffffffcc;
     border-radius: 5px;
     z-index: 0;
 }
@@ -424,12 +547,12 @@ body {
     background: transparent;
     cursor: pointer;
     pointer-events: auto;
-    margin-top: -13px; /* Adjusted for reduced triangle (track 8px, total thumb 34px: (34-8)/2 = 13) */
+    margin-top: -13px;
     z-index: 3;
-    /* Create triangle pointing right for after slider */
-    border-top: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-bottom: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-left: 15px solid #1565C0; /* Reduced by 25% from 20px - Dark blue */
+    border-top: 17px solid transparent;
+    border-bottom: 17px solid transparent;
+    border-left: 15px solid var(--nob-slate);
+    filter: drop-shadow(0 0 2px #fff);
 }
 
 .timeline-slider::-moz-range-thumb {
@@ -440,63 +563,41 @@ body {
     pointer-events: auto;
     z-index: 3;
     border: none;
-    /* Create triangle pointing right for after slider */
-    border-top: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-bottom: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-left: 15px solid #1565C0; /* Reduced by 25% from 20px - Dark blue */
+    border-top: 17px solid transparent;
+    border-bottom: 17px solid transparent;
+    border-left: 15px solid var(--nob-slate);
+    filter: drop-shadow(0 0 2px #fff);
 }
 
 /* After slider (left) - points right */
-.timeline-slider-after::-webkit-slider-thumb {
-    border-top: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-bottom: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-left: 15px solid #1565C0; /* Reduced by 25% - points right */
-    border-right: 0;
-}
-
+.timeline-slider-after::-webkit-slider-thumb,
 .timeline-slider-after::-moz-range-thumb {
-    border-top: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-bottom: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-left: 15px solid #1565C0; /* Reduced by 25% - points right */
+    border-left: 15px solid var(--nob-slate);
     border-right: 0;
 }
 
 /* Before slider (right) - points left */
-.timeline-slider-before::-webkit-slider-thumb {
-    border-top: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-bottom: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-right: 15px solid #1565C0; /* Reduced by 25% - points left */
-    border-left: 0;
-}
-
+.timeline-slider-before::-webkit-slider-thumb,
 .timeline-slider-before::-moz-range-thumb {
-    border-top: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-bottom: 17px solid transparent; /* Reduced by ~23% for better proportions */
-    border-right: 15px solid #1565C0; /* Reduced by 25% - points left */
+    border-right: 15px solid var(--nob-slate);
     border-left: 0;
 }
 
-.timeline-slider-after::-webkit-slider-thumb:hover {
-    border-left-color: #0D47A1;
-}
-
+.timeline-slider-after::-webkit-slider-thumb:hover,
 .timeline-slider-after::-moz-range-thumb:hover {
-    border-left-color: #0D47A1;
+    border-left-color: #000;
 }
 
-.timeline-slider-before::-webkit-slider-thumb:hover {
-    border-right-color: #0D47A1;
-}
-
+.timeline-slider-before::-webkit-slider-thumb:hover,
 .timeline-slider-before::-moz-range-thumb:hover {
-    border-right-color: #0D47A1;
+    border-right-color: #000;
 }
 
 .timeline-labels {
     display: flex;
     justify-content: space-between;
     position: absolute;
-    top: 8px; /* Position labels above timeline track (track is at top: 29px) */
+    top: 8px;
     left: 10px;
     right: 10px;
     pointer-events: none;
@@ -504,9 +605,10 @@ body {
 
 .timeline-label {
     position: absolute;
-    font-size: 14px;
-    font-weight: bold;
-    color: #333;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--nob-slate);
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff;
     transform: translateX(-50%);
     user-select: none;
 }
@@ -517,18 +619,17 @@ body {
     top: 0px;
     left: 50%;
     transform: translateX(-50%);
-    background-color: rgba(33, 150, 243, 0.95);
-    color: white;
-    padding: 6px 12px;
-    border-radius: 4px;
-    font-size: 13px;
+    background-color: var(--nob-slate);
+    color: var(--nob-text);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.2s ease-in-out;
     z-index: 1000;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 .timeline-tooltip.visible {
@@ -545,27 +646,22 @@ body {
     height: 0;
     border-left: 6px solid transparent;
     border-right: 6px solid transparent;
-    border-top: 6px solid rgba(33, 150, 243, 0.95);
+    border-top: 6px solid var(--nob-slate);
 }
 
-.map-sidebar-container {
-    position: relative;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    transition: margin-top 0.4s ease-out;
+.leaflet-container {
+    background: #cdd6dc;
 }
 
 #map {
-    width: 80%;
-    margin: 20px auto 0; /* Center horizontally; push below menu */
-    border: 2px solid black;
+    position: absolute;
+    inset: 0;
 }
 
 .sidebar {
     width: 100%;
     background: white;
-    padding: 10px;
+    padding: 16px 24px;
     box-sizing: border-box;
     display: none;
 }
@@ -862,7 +958,7 @@ body {
 .campaign-movement-legend {
     position: absolute;
     top: 12px;
-    left: 12px;
+    left: 60px;
     transform: none;
     z-index: 1003;
     background: rgba(255, 255, 255, 0.94);
@@ -928,48 +1024,6 @@ body {
     border-radius: 2px;
 }
 
-/* Search Box */
-.search-container {
-  right: 0;     /* ← aligns its right edge with the parent’s right edge */
-  top: 0;       /* optional: adjust vertical placement */
-  width: auto;
-  text-align: left;
-  margin-top: -30px;
-  z-index: 1010;
-}
-
-
-#search-box {
-	width: 100%;
-	padding: 8px;
-	border: 1px solid #ccc;
-	border-radius: 4px;
-	font-size: 14px;
-    box-sizing: border-box;
-}
-
-.suggestions {
-    position: absolute; 
-    width: auto;
-    background: white;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    max-height: 200px;
-    overflow-y: auto;
-    display: none;
-    z-index: 1000;
-}
-
-.suggestions div {
-    padding: 8px;
-    cursor: pointer;
-}
-
-.suggestions div:hover {
-    background-color: #f0f0f0;
-}
-
 /* Marker label styling */
 .marker-label {
     font-size: 12px; /* Adjust size as needed */
@@ -1005,16 +1059,16 @@ body {
         align-items: center;
         justify-content: center;
         position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 1001;
+        top: 10px;
+        left: 56px;
+        z-index: 1100;
         background: #f0f0f0;
         border: 2px solid #ccc;
         border-radius: 5px;
         padding: 0;
         cursor: pointer;
-        width: 50px;
-        height: 50px;
+        width: 40px;
+        height: 40px;
         transition: background-color 0.3s;
     }
 
@@ -1074,121 +1128,31 @@ body {
         transform: rotate(-45deg);
     }
 
-    /* Title adjustments for mobile */
-    .title {
-        margin-top: 5px;
-        margin-bottom: 10px;
-        font-size: 28px;
-    }
-
-    .main-title {
-        font-size: 48px;
-        letter-spacing: 3px;
-    }
-
-    .subtitle {
-        font-size: 14px;
-    }
-
-    /* Container adjustments */
+    /* Sidebar becomes an off-canvas drawer */
     .container {
-        flex-direction: column;
-        align-items: stretch;
+        display: block;
     }
 
-    /* Menu wrapper - slide in from right on mobile */
-    .menu-wrapper {
+    .app-sidebar {
         position: fixed;
         top: 0;
-        right: -100%;
-        width: 80%;
-        max-width: 300px;
+        left: -100%;
+        width: 85%;
+        max-width: 320px;
         height: 100vh;
-        background: white;
-        box-shadow: -2px 0 10px rgba(0, 0, 0, 0.2);
-        z-index: 1000;
-        transition: right 0.3s ease-in-out;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        padding: 80px 20px 20px 20px;
-        overflow-y: auto;
+        padding-top: 70px;
+        transition: left 0.3s ease-in-out;
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
     }
 
-    /* Show menu when active */
-    .menu-wrapper.active {
-        right: 0;
-    }
-
-    /* Search container in mobile menu */
-    .search-container {
-        position: relative;
-        width: 100%;
-        margin-top: 0;
-        margin-bottom: 20px;
-        text-align: left;
-    }
-
-    #search-box {
-        width: 100%;
-    }
-
-    /* Menu section in mobile */
-    .menu-section {
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        position: relative;
-    }
-
-    .menu {
-        flex-direction: column;
-        width: 100%;
-    }
-
-    .menu li {
-        margin: 5px 0;
-        width: 70%;
-        text-align: center;
-    }
-    
-    /* Mobile menu adjustments for new structure */
-    .menu-item-with-submenu {
-        width: 70%;
-        margin: 5px 0;
-    }
-    
-    .menu-button {
-        width: 100%;
-        text-align: center;
-    }
-    
-    .menu-button-item {
-        width: 70%;
-        margin: 5px 0;
-        text-align: center;
-    }
-    
-    .submenu {
-        position: relative;
-        top: 0;
+    .app-sidebar.active {
         left: 0;
-        margin-top: 5px;
-        margin-bottom: 5px;
-        width: 100%;
-        box-shadow: none;
-        border: none;
-        background-color: #f8f8f8;
     }
-    
-    .submenu li {
-        width: 100%;
-        margin: 0;
-        padding: 8px 15px;
-        text-align: center;
+
+    #app-version-badge,
+    .app-version-badge {
+        display: none;
     }
-    
     /* About modal adjustments for mobile */
     .about-modal-dialog {
         max-width: 95%;
@@ -1215,136 +1179,17 @@ body {
         font-size: 18px;
     }
 
-    /* Timeline slider on mobile - pushes content down instead of overlaying */
+    /* Timeline stays a floating overlay at the bottom of the map */
     .timeline-container {
-        position: relative; /* Changed from fixed to allow natural document flow */
-        top: auto;
-        bottom: auto;
-        left: auto;
-        right: auto;
-        width: 100%;
-        z-index: 1; /* Behind menu buttons (menu has z-index 1000+) */
-        background: white;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        box-sizing: border-box; /* Ensure padding doesn't cause overflow */
-        overflow: hidden; /* Prevent content from overflowing */
-    }
-    
-    .timeline-container.visible {
-        max-height: 140px; /* Increased from 100px for better visibility */
-        margin-top: 0;
-        margin-bottom: 30px; /* Increased from 20px for more spacing from map */
-        padding: 0;
-    }
-
-    .timeline-slider-wrapper {
-        width: 100%;
-        padding: 5px 5px 60px 5px; /* Reduced horizontal padding for mobile to prevent overflow */
-        max-width: 100%;
-        box-sizing: border-box; /* Ensure padding is included in width calculation */
-    }
-    
-    /* Adjust timeline element positioning for reduced padding */
-    .timeline-ticks {
-        left: 5px;
-        right: 5px;
-    }
-    
-    .timeline-slider {
-        left: 5px;
-        right: 5px;
-        width: calc(100% - 10px);
-    }
-    
-    .timeline-track-fill {
-        left: 5px;
-    }
-    
-    .timeline-slider-wrapper::before {
-        left: 5px;
-        right: 5px;
-    }
-    
-    .timeline-labels {
-        left: 5px;
-        right: 5px;
+        left: 8px;
+        right: 8px;
     }
 
     .timeline-label {
-        font-size: 12px; /* Increased from 11px for better readability */
-        font-weight: bold;
-    }
-    
-    /* Timeline tick heights on mobile - smaller than desktop */
-    .timeline-tick {
-        height: 6px; /* Smaller ticks for mobile */
-    }
-    
-    .timeline-tick.first,
-    .timeline-tick.last,
-    .timeline-tick.january {
-        height: 10px; /* Major ticks for mobile */
-    }
-    
-    /* Larger triangular sliders on mobile */
-    .timeline-slider::-webkit-slider-thumb {
-        margin-top: -20px; /* Adjusted for mobile (track 8px, total thumb 48px: (48-8)/2 = 20) */
-        border-top: 24px solid transparent; /* Even larger clickable area on mobile */
-        border-bottom: 24px solid transparent;
-        border-left: 22px solid #1565C0; /* Larger visible triangle on mobile */
-    }
-    
-    .timeline-slider::-moz-range-thumb {
-        border-top: 24px solid transparent;
-        border-bottom: 24px solid transparent;
-        border-left: 22px solid #1565C0;
-    }
-    
-    .timeline-slider-after::-webkit-slider-thumb {
-        border-top: 24px solid transparent;
-        border-bottom: 24px solid transparent;
-        border-left: 22px solid #1565C0;
-        border-right: 0;
-    }
-    
-    .timeline-slider-after::-moz-range-thumb {
-        border-top: 24px solid transparent;
-        border-bottom: 24px solid transparent;
-        border-left: 22px solid #1565C0;
-        border-right: 0;
-    }
-    
-    .timeline-slider-before::-webkit-slider-thumb {
-        border-top: 24px solid transparent;
-        border-bottom: 24px solid transparent;
-        border-right: 22px solid #1565C0;
-        border-left: 0;
-    }
-    
-    .timeline-slider-before::-moz-range-thumb {
-        border-top: 24px solid transparent;
-        border-bottom: 24px solid transparent;
-        border-right: 22px solid #1565C0;
-        border-left: 0;
+        font-size: 11px;
     }
 
-    /* Map and sidebar adjustments for mobile */
-    .map-sidebar-container {
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        height: auto;
-        transition: margin-top 0.4s ease-out; /* Smooth transition when timeline appears/disappears */
-    }
-
-    #map {
-        width: 100% !important;
-        margin: 0 !important;
-        height: 60vh !important;
-    }
-
-    .content {
-        max-height: none;
-        overflow-y: visible;
+    .map-info-overlay {
+        display: none;
     }
 }

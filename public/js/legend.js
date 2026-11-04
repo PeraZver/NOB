@@ -71,6 +71,7 @@ export function updateLegend() {
     if (!container) return;
 
     const visibleLayers = LEGEND_LAYERS.filter(l => layerState[l.visibleFlag]);
+    document.dispatchEvent(new CustomEvent('nob:layers-changed'));
 
     if (visibleLayers.length === 0) {
         container.style.display = 'none';

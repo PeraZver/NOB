@@ -9,11 +9,12 @@
  */
 
 import layerState from './layerState.js';
-import { showLayerFromAPI, showOccupiedTerritory, showFreeTerritories, showBattles, showCrimes, removeLayer, refreshAllVisibleLayers, handleBrigadeMarkerClick, showCampaigns, initTestMode, showBrigadesWithCampaigns, clearActiveBattleOverlayIfOutside } from './map_layers.js';
+import { showLayerFromAPI, showOccupiedTerritory, showFreeTerritories, showBattles, showCrimes, removeLayer, refreshAllVisibleLayers, handleBrigadeMarkerClick, showCampaigns, initTestMode, clearActiveBattleOverlayIfOutside } from './map_layers.js';
 import { updateSidebar, hideMapInfoOverlay } from './sidebar.js';
-import { handleCalendarToggle, clearYearFilter, initializeFilterHandlers } from './handlers/filterHandlers.js';
+import { initializeFilterHandlers } from './handlers/filterHandlers.js';
 import { MAP_CONFIG, MARKDOWN_PATHS, API_ENDPOINTS } from './config.js';
 import { initializeMenuHandlers } from './menuHandlers.js';
+import { initSidebarMenu } from './sidebarMenu.js';
 
 // Declare the map variable globally
 export let map = null;
@@ -73,38 +74,50 @@ if (typeof L !== 'undefined') {
     });
 }
 
-export function toggleSidebar(layerName, shouldRemoveLayer = true) {
+const LAYER_VISIBLE_FLAGS = {
+    'Occupied Territory': 'isOccupiedTerritoryLayerVisible',
+    'Free Territories': 'isFreeTerritoriesLayerVisible',
+    'Detachments': 'isDetachmentLayerVisible',
+    'Brigades': 'isBrigadesLayerVisible',
+    'Divisions': 'isDivisionLayerVisible',
+    'Corps': 'isCorpsLayerVisible',
+    'Battles': 'isBattlesLayerVisible',
+    'Crimes': 'isCrimesLayerVisible'
+};
+
+export function isLayerVisible(layerName) {
+    return Boolean(layerState[LAYER_VISIBLE_FLAGS[layerName]]);
+}
+
+/**
+ * Show or hide a layer by name. Idempotent: does nothing if the layer is already in the requested state.
+ * The timeline filter is left untouched so it keeps applying across layers.
+ */
+export function setLayerVisibility(layerName, visible) {
     const sidebar = document.getElementById('sidebar');
     const content = document.getElementById('content');
 
-    if (layerState.currentLayerName === layerName) {
-        // If the same button is clicked, toggle the sidebar visibility and remove the layer
-        if (sidebar.classList.contains('visible')) {
-            if (shouldRemoveLayer) {
-                sidebar.classList.remove('visible');
-                content.classList.remove('visible');
-                hideMapInfoOverlay();
-                removeLayer(layerName);
-                clearYearFilter();
-            }
-        } else {
-            sidebar.classList.add('visible');
-            content.classList.add('visible');
-            showLayerByName(layerName);
-        }
-    } else {
-        // If a different button is clicked, change the content and show the sidebar
-        sidebar.classList.add('visible');
-        content.classList.add('visible');
-        if (shouldRemoveLayer) {
-            removeLayer(layerName);
-        }
-        clearYearFilter();
-        showLayerByName(layerName);
+    if (isLayerVisible(layerName) === visible) {
+        return;
     }
 
-    // Update the current layer name in the singleton object
-    layerState.currentLayerName = layerName;
+    if (visible) {
+        sidebar.classList.add('visible');
+        content.classList.add('visible');
+        layerState.currentLayerName = layerName;
+        showLayerByName(layerName);
+        document.dispatchEvent(new CustomEvent('nob:layers-changed'));
+        return;
+    }
+
+    removeLayer(layerName);
+    document.dispatchEvent(new CustomEvent('nob:layers-changed'));
+    const anyLayerVisible = Object.keys(LAYER_VISIBLE_FLAGS).some(isLayerVisible);
+    if (!anyLayerVisible) {
+        sidebar.classList.remove('visible');
+        content.classList.remove('visible');
+        hideMapInfoOverlay();
+    }
 }
 
 function showLayerByName(layerName) {
@@ -160,60 +173,16 @@ function showLayerByName(layerName) {
 }
 
 
-// Territories submenu handlers
-document.getElementById('toggleOccupation').addEventListener('click', () => {
-    toggleSidebar('Occupied Territory');
-});
-
-document.getElementById('toggleFreeTerritories').addEventListener('click', () => {
-    toggleSidebar('Free Territories');
-});
-
-document.getElementById('toggleOverlayHelper').addEventListener('click', () => {
-    window.open('/overlay-helper.html', '_blank');
-});
-
-// Formations submenu handlers
-document.getElementById('toggleDetachments').addEventListener('click', () => {
-    toggleSidebar('Detachments');
-});
-
-document.getElementById('toggleBrigades').addEventListener('click', () => {
-    toggleSidebar('Brigades');
-});
-
-document.getElementById('toggleDivisions').addEventListener('click', () => {
-    toggleSidebar('Divisions');
-});
-
-document.getElementById('toggleCorps').addEventListener('click', () => {
-    toggleSidebar('Corps');
-});
-
-// Campaigns submenu handlers
-document.getElementById('toggleMovement').addEventListener('click', () => {
-    // Show only brigades that have campaign data
-    showBrigadesWithCampaigns();
-});
-
-document.getElementById('toggleBattles').addEventListener('click', () => {
-    toggleSidebar('Battles');
-});
-
-document.getElementById('toggleCrimes').addEventListener('click', () => {
-    toggleSidebar('Crimes');
-});
-
 // Campaign button to show campaigns for selected brigade
 document.getElementById('toggleCampaign').addEventListener('click', () => {
     showCampaigns();
 });
 
-// Calendar button to toggle timeline slider
-document.getElementById('toggleYearsMenu').addEventListener('click', handleCalendarToggle);
-
-// Initialize the menu handlers (submenus and About modal)
+// Initialize the menu handlers (accordions and About modal)
 initializeMenuHandlers();
+
+// Initialize the layer toggles, campaign list and search filtering in the left sidebar
+initSidebarMenu();
 
 // Initialize the timeline slider and filter handlers
 initializeFilterHandlers();

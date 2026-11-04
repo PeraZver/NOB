@@ -14,7 +14,6 @@ function isMobile() {
 document.addEventListener('DOMContentLoaded', function() {
     const menuToggle = document.getElementById('menu-toggle');
     const menuWrapper = document.querySelector('.menu-wrapper');
-    const menuItems = document.querySelectorAll('#main-menu-list li');
     
     if (!menuToggle || !menuWrapper) {
         return; // Exit if elements don't exist
@@ -70,27 +69,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Close menu when menu item is clicked (on mobile only)
-    const mainMenuItems = document.querySelectorAll('.menu li, .submenu li');
-    mainMenuItems.forEach(item => {
-        item.addEventListener('click', function() {
-            if (!isMobile()) return; // Only work on mobile
-            
-            // Don't close if clicking calendar button or main menu buttons with submenus
-            if (item.classList.contains('calendar-button') || 
-                item.classList.contains('menu-item-with-submenu') ||
-                item.querySelector('.menu-button')) {
-                return;
-            }
-            
-            // Close menu after selection
-            setTimeout(() => {
-                menuWrapper.classList.remove('active');
-                menuToggle.classList.remove('active');
-                menuToggle.setAttribute('aria-expanded', 'false');
-            }, 100);
-        });
-    });
+    // Mobile menu closing after a leaf selection is handled in sidebarMenu.js
 
     // Handle window resize
     window.addEventListener('resize', function() {

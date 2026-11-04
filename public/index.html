@@ -14,101 +14,95 @@
 
 <body>
 	<div id="app-version-badge" class="app-version-badge" aria-live="polite">loading version...</div>
-	<div class="title">
-		<div class="main-title">N O B</div>
-		<div class="subtitle">
-			People's Liberation War <br> 
-			in Yugoslavia 1941-1945
-		</div>
-	</div>
 	<div class="container">
 		<!-- Hamburger Menu Button (visible only on mobile) -->
 		<button id="menu-toggle" class="menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false">
 			<span class="hamburger-icon"></span>
 		</button>
-		
-		<div class="menu-wrapper">	
-		<!-- Search Box -->
-		<div class="search-container">
-			<input type="text" id="search-box" placeholder="Search military units..." autocomplete="off">
-			<div id="suggestions" class="suggestions"></div>
-		</div>
-		<!-- Menu Section -->
-		<div class="menu-section">
-			<ul class="menu">
-				<!-- Calendar Button -->
-				<li id="toggleYearsMenu" class="calendar-button" title="Toggle year filter">📅</li>
-				
-				<!-- Territories Button with Submenu -->
-				<li class="menu-item-with-submenu">
-					<button id="toggleTerritories" class="menu-button">Territories</button>
-					<ul class="submenu" id="territoriesSubmenu">
-						<li id="toggleOccupation">Occupation</li>
-						<li id="toggleFreeTerritories">Free territories</li>
-						<li id="toggleOverlayHelper">Overlay helper</li>
-					</ul>
-				</li>
-				
-				<!-- Formations Button with Submenu -->
-				<li class="menu-item-with-submenu">
-					<button id="toggleFormations" class="menu-button">Formations</button>
-					<ul class="submenu" id="formationsSubmenu">
-						<li id="toggleDetachments">Detachments</li>
-						<li id="toggleBrigades">Brigades</li>
-						<li id="toggleDivisions">Divisions</li>
-						<li id="toggleCorps">Corps</li>
-					</ul>
-				</li>
-				
-				<!-- Campaigns Button with Submenu -->
-				<li class="menu-item-with-submenu">
-					<button id="toggleCampaigns" class="menu-button">Campaigns</button>
-					<ul class="submenu" id="campaignsSubmenu">
-						<li id="toggleMovement">Movement</li>
-						<li id="toggleBattles">Battles</li>
-						<li id="toggleCrimes">Crimes</li>
-					</ul>
-				</li>
-				
-				<!-- About Button -->
-				<li id="toggleAbout" class="menu-button-item">About</li>
-				
+
+		<!-- Left navigation sidebar -->
+		<aside class="app-sidebar menu-wrapper">
+			<div class="title">
+				<div class="main-title">N O B</div>
+				<div class="subtitle">People's Liberation War in Yugoslavia 1941-1945</div>
+			</div>
+
+			<!-- Search Box -->
+			<div class="search-container">
+				<svg class="search-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+					<circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+					<path d="M15 15l6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+				</svg>
+				<input type="text" id="search-box" placeholder="Search military units..." autocomplete="off">
+				<div id="suggestions" class="suggestions"></div>
+			</div>
+
+			<nav class="menu-section" id="mainMenu">
+				<!-- Formations: map markers only, no list -->
+				<div class="acc" id="accFormations">
+					<button type="button" id="toggleFormations" class="acc-header">Formations <span class="acc-arrow">▸</span></button>
+					<div class="acc-body">
+						<div class="opt" id="toggleDetachments" role="checkbox" aria-checked="false" tabindex="0"><img src="assets/icons/detachments-icon.png" alt=""><span class="opt-label">Detachments</span><em class="opt-count"></em><span class="cb"></span></div>
+						<div class="opt" id="toggleBrigades" role="checkbox" aria-checked="false" tabindex="0"><img src="assets/icons/brigades-icon.png" alt=""><span class="opt-label">Brigades</span><em class="opt-count"></em><span class="cb"></span></div>
+						<div class="opt" id="toggleDivisions" role="checkbox" aria-checked="false" tabindex="0"><img src="assets/icons/divisions-icon.png" alt=""><span class="opt-label">Divisions</span><em class="opt-count"></em><span class="cb"></span></div>
+						<div class="opt" id="toggleCorps" role="checkbox" aria-checked="false" tabindex="0"><img src="assets/icons/corps-icon.png" alt=""><span class="opt-label">Corps</span><em class="opt-count"></em><span class="cb"></span></div>
+					</div>
+				</div>
+
+				<!-- Campaigns: only brigades that have rows in the campaigns table -->
+				<div class="acc" id="accCampaigns">
+					<button type="button" id="toggleCampaigns" class="acc-header">Campaigns <span class="acc-arrow">▸</span></button>
+					<div class="acc-body" id="campaignList"></div>
+				</div>
+
+				<button type="button" id="toggleFreeTerritories" class="acc-header acc-toggle" data-close-menu>Free Territories <span class="cb"></span></button>
+				<button type="button" id="toggleBattles" class="acc-header acc-toggle" data-close-menu>Battles <span class="cb"></span></button>
+				<button type="button" id="toggleCrimes" class="acc-header acc-toggle" data-close-menu>Crimes <span class="cb"></span></button>
+
 				<!-- Campaign Trail Button (hidden by default, shown when brigade with campaigns is selected) -->
-				<li id="toggleCampaign" style="display:none;" title="Show campaign trail">
-					<img src="assets/icons/trail.png" alt="Campaign trail" style="width: 24px; height: 24px;">
-				</li>
-			</ul>
-		</div>
-		</div>
-		
-		<!-- Timeline Slider - moved to main page -->
-		<div class="timeline-container" id="timelineContainer">
-			<div class="timeline-slider-wrapper">
-				<div class="timeline-ticks" id="timelineTicks"></div>
-				<div class="timeline-track-fill" id="timelineTrackFill"></div>
-				<input type="range" min="0" max="49" value="0" class="timeline-slider timeline-slider-after" id="timelineSliderAfter">
-				<input type="range" min="0" max="49" value="49" class="timeline-slider timeline-slider-before" id="timelineSliderBefore">
-				<div class="timeline-tooltip" id="timelineTooltipAfter"></div>
-				<div class="timeline-tooltip" id="timelineTooltipBefore"></div>
-				<div class="timeline-labels">
-					<span class="timeline-label" style="left: 0%;">1941</span>
-					<span class="timeline-label" style="left: 18%;">1942</span>
-					<span class="timeline-label" style="left: 42.5%;">1943</span>
-					<span class="timeline-label" style="left: 67%;">1944</span>
-					<span class="timeline-label" style="left: 91%;">1945</span>
+				<button type="button" id="toggleCampaign" class="acc-header" style="display:none;" title="Show campaign trail" data-close-menu>
+					<span class="trail-label"><img src="assets/icons/trail.png" alt="">Campaign trail</span>
+				</button>
+
+				<div class="menu-footer">
+					<a href="#" id="toggleAbout" data-close-menu>About</a>
+					<a href="#" id="toggleOccupation" data-close-menu>Occupation</a>
+					<a href="#" id="toggleOverlayHelper" data-close-menu>Overlay helper</a>
+				</div>
+			</nav>
+		</aside>
+
+		<!-- Map area -->
+		<main class="map-area">
+			<div class="map-stage">
+				<div id="map"></div>
+
+				<!-- Timeline slider, always visible over the bottom of the map -->
+				<div class="timeline-container" id="timelineContainer">
+					<div class="timeline-slider-wrapper">
+						<div class="timeline-ticks" id="timelineTicks"></div>
+						<div class="timeline-track-fill" id="timelineTrackFill"></div>
+						<input type="range" min="0" max="49" value="0" class="timeline-slider timeline-slider-after" id="timelineSliderAfter">
+						<input type="range" min="0" max="49" value="49" class="timeline-slider timeline-slider-before" id="timelineSliderBefore">
+						<div class="timeline-tooltip" id="timelineTooltipAfter"></div>
+						<div class="timeline-tooltip" id="timelineTooltipBefore"></div>
+						<div class="timeline-labels">
+							<span class="timeline-label" style="left: 0%;">1941</span>
+							<span class="timeline-label" style="left: 18%;">1942</span>
+							<span class="timeline-label" style="left: 42.5%;">1943</span>
+							<span class="timeline-label" style="left: 67%;">1944</span>
+							<span class="timeline-label" style="left: 91%;">1945</span>
+						</div>
+					</div>
 				</div>
 			</div>
-		</div>
-		
-		<!-- Map and Sidebar Container -->
-		<div class="map-sidebar-container">
-			<div id="map" style="height: 100vh;"></div>
+
 			<div class="sidebar" id="sidebar">
 				<div class="content" id="content">
 					<!-- Content will be dynamically updated -->
 				</div>
 			</div>
-		</div>
+		</main>
 		<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/leaflet-polylinedecorator@1.6.0/dist/leaflet.polylineDecorator.min.js"></script>
 		<script>

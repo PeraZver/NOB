@@ -283,36 +283,6 @@ function hideTooltip(sliderType) {
 }
 
 /**
- * Show or hide the timeline slider
- * @param {boolean} show - Whether to show the timeline
- */
-export function toggleTimeline(show) {
-    const timelineContainer = document.getElementById('timelineContainer');
-    const calendarButton = document.getElementById('toggleYearsMenu');
-    
-    if (!timelineContainer || !calendarButton) {
-        return;
-    }
-    
-    if (show) {
-        timelineContainer.classList.add('visible');
-        calendarButton.classList.add('active');
-    } else {
-        timelineContainer.classList.remove('visible');
-        calendarButton.classList.remove('active');
-        
-        // Reset the sliders to default positions (full range)
-        const sliderAfter = document.getElementById('timelineSliderAfter');
-        const sliderBefore = document.getElementById('timelineSliderBefore');
-        if (sliderAfter && sliderBefore) {
-            sliderAfter.value = 0;
-            sliderBefore.value = TIMELINE_DATA.length - 1;
-            updateTrackFill();
-        }
-    }
-}
-
-/**
  * Reset timeline to default state (show all events)
  */
 export function resetTimeline() {

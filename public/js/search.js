@@ -8,7 +8,7 @@
  * Authors: Pero & Github Copilot
  */
 
-import { map, toggleSidebar } from './map.js';
+import { map, setLayerVisibility } from './map.js';
 import { handleMarkerClick, handleBattleMarkerClick } from './map_layers.js';
 import layerState from './layerState.js';
 import { API_ENDPOINTS, MAP_CONFIG } from './config.js';
@@ -57,6 +57,7 @@ function handleSearchSelection(item) {
     // Clear the search box and suggestions
     searchBox.value = item.name;
     suggestionsBox.style.display = 'none';
+    document.dispatchEvent(new CustomEvent('nob:search-changed'));
 
     // Fetch the selected item's details
     fetch(`${API_ENDPOINTS.search}/${item.type}/${item.id}`)
@@ -64,7 +65,7 @@ function handleSearchSelection(item) {
         .then(data => {
             if (data) {
                 // Open the respective layer if not already open
-                toggleSidebar(item.type.charAt(0).toUpperCase() + item.type.slice(1), false);
+                setLayerVisibility(item.type.charAt(0).toUpperCase() + item.type.slice(1), true);
 
                 // Center the map on the item's location
                 const [lng, lat] = data.location.replace('POINT(', '').replace(')', '').split(' ');
