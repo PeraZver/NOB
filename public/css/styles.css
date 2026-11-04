@@ -328,10 +328,11 @@ body {
 
 .timeline-slider-wrapper {
     position: relative;
-    width: 100%;
-    max-width: 800px;
+    width: 80%;
+    max-width: none;
     margin: 0 auto;
     padding: 5px 10px 60px 10px; /* User-specified: compact top, generous bottom for full visibility */
+    box-sizing: border-box;
 }
 
 .timeline-ticks {
@@ -1237,6 +1238,7 @@ body {
     }
 
     .timeline-slider-wrapper {
+        width: 100%;
         padding: 5px 5px 60px 5px; /* Reduced horizontal padding for mobile to prevent overflow */
         max-width: 100%;
         box-sizing: border-box; /* Ensure padding is included in width calculation */
