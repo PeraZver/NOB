@@ -302,11 +302,6 @@ body {
     box-shadow: inset 3px 0 0 #e74c3c;
 }
 
-/* Campaign trail button (shown when a brigade marker with campaign data is clicked) */
-#toggleCampaign {
-    margin-bottom: 10px;
-}
-
 .menu-footer {
     display: flex;
     flex-wrap: wrap;
@@ -741,73 +736,6 @@ body {
     color: #004499;
 }
 
-/* Map Legend (Leaflet control, top-right) */
-.map-legend {
-    background: rgba(255, 255, 255, 0.92);
-    padding: 10px 14px;
-    border-radius: 6px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-    min-width: 155px;
-    font-family: Arial, sans-serif;
-    font-size: 13px;
-    line-height: 1.4;
-}
-
-.map-legend-title {
-    font-weight: bold;
-    font-size: 14px;
-    margin-bottom: 8px;
-    padding-bottom: 4px;
-    border-bottom: 1px solid #ddd;
-    color: #222;
-}
-
-.map-legend-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 5px 0;
-}
-
-.map-legend-icon {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-    flex-shrink: 0;
-}
-
-.map-legend-label {
-    flex: 1;
-    color: #333;
-}
-
-.map-legend-count {
-    background: #2196F3;
-    color: white;
-    border-radius: 10px;
-    padding: 1px 7px;
-    font-size: 12px;
-    font-weight: bold;
-    min-width: 24px;
-    text-align: center;
-}
-
-.map-legend-remove {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #999;
-    font-size: 14px;
-    line-height: 1;
-    padding: 0 2px;
-    flex-shrink: 0;
-    transition: color 0.15s;
-}
-
-.map-legend-remove:hover {
-    color: #c00;
-}
-
 .leaflet-popup-content {
     font-size: 1.5em; /* Increase font size */
     line-height: 1.5; /* Adjust line height for better readability */
@@ -866,7 +794,7 @@ body {
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
     width: 260px;
     min-width: 240px;
-    max-height: calc(100% - 60px);
+    max-height: calc(100vh - 190px); /* map is full viewport height; leaves room for the timeline */
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -912,6 +840,8 @@ body {
 
 .campaign-list-panel-body {
     overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
     padding: 6px 0;
     flex: 1;
 }
@@ -1020,7 +950,7 @@ body {
 .campaign-movement-legend-swatch {
     width: 22px;
     height: 0;
-    border-top: 3px dashed #e74c3c;
+    border-top: 3px solid #e74c3c;
     border-radius: 2px;
 }
 

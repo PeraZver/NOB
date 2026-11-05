@@ -9,7 +9,7 @@
  */
 
 import layerState from './layerState.js';
-import { showLayerFromAPI, showOccupiedTerritory, showFreeTerritories, showBattles, showCrimes, removeLayer, refreshAllVisibleLayers, handleBrigadeMarkerClick, showCampaigns, initTestMode, clearActiveBattleOverlayIfOutside } from './map_layers.js';
+import { showLayerFromAPI, showOccupiedTerritory, showFreeTerritories, showBattles, showCrimes, removeLayer, refreshAllVisibleLayers, handleBrigadeMarkerClick, initTestMode, clearActiveBattleOverlayIfOutside } from './map_layers.js';
 import { updateSidebar, hideMapInfoOverlay } from './sidebar.js';
 import { initializeFilterHandlers } from './handlers/filterHandlers.js';
 import { MAP_CONFIG, MARKDOWN_PATHS, API_ENDPOINTS } from './config.js';
@@ -47,12 +47,8 @@ if (typeof L !== 'undefined') {
             map.addLayer(layerState.brigadesLayer);
             layerState.brigadesLayerTemporarilyHidden = false;
         }
-        // Only hide Campaign button and reset selection if campaign markers are NOT visible
+        // Only reset the selection if campaign markers are NOT visible
         if (!layerState.isCampaignsLayerVisible) {
-            const campaignButton = document.getElementById('toggleCampaign');
-            if (campaignButton) {
-                campaignButton.style.display = 'none';
-            }
             layerState.selectedBrigadeId = null;
         }
     });
@@ -172,11 +168,6 @@ function showLayerByName(layerName) {
     }
 }
 
-
-// Campaign button to show campaigns for selected brigade
-document.getElementById('toggleCampaign').addEventListener('click', () => {
-    showCampaigns();
-});
 
 // Initialize the menu handlers (accordions and About modal)
 initializeMenuHandlers();

@@ -18,7 +18,10 @@ import { generatePopupContent, generateBattlePopupContent, generateCrimePopupCon
 import { formatCampaignDate } from './utils/dateUtils.js';
 import { catmullRomSpline } from './utils/splineUtils.js';
 import { icons, OCCUPIED_TERRITORY_CONFIG, LAYER_MAPPING, API_ENDPOINTS } from './config.js';
-import { updateLegend } from './legend.js';
+// Notifies the sidebar (checkboxes, counts) that layer visibility or contents changed
+function updateLegend() {
+    document.dispatchEvent(new CustomEvent('nob:layers-changed'));
+}
 
 const CAMPAIGN_LINE_COLORS = [
     '#e74c3c', '#2980b9', '#27ae60', '#f39c12', '#8e44ad', '#16a085', '#d35400', '#2c3e50'
@@ -734,11 +737,6 @@ export function removeLayer(layerName) {
                 map.removeLayer(layerState.brigadesLayer);
                 layerState.isBrigadesLayerVisible = false;
                 layerState.brigadesLayer = null;
-                // Hide Campaign button and remove campaign layer when brigades are hidden
-                const campaignButton = document.getElementById('toggleCampaign');
-                if (campaignButton) {
-                    campaignButton.style.display = 'none';
-                }
                 clearAllCampaignMovements();
                 layerState.selectedBrigadeId = null;
                 updateLegend();
@@ -808,12 +806,8 @@ export function handleMarkerClick(marker, item) {
     console.log('Marker in handleMarkerClick:', marker);
     clearActiveBattleOverlay();
     
-    // Only hide Campaign button and remove campaign layer if campaign markers are NOT visible
+    // Only reset the selection if campaign markers are NOT visible
     if (!layerState.isCampaignsLayerVisible) {
-        const campaignButton = document.getElementById('toggleCampaign');
-        if (campaignButton) {
-            campaignButton.style.display = 'none';
-        }
         layerState.selectedBrigadeId = null;
     }
     // If campaign markers ARE visible, clicking on non-brigade markers has no effect on them
@@ -845,23 +839,8 @@ export function handleBrigadeMarkerClick(marker, item) {
     
     // Store the selected brigade ID
     layerState.selectedBrigadeId = item.id;
-    
-    // Show the Campaign button only if this brigade has campaign data
-    const campaignButton = document.getElementById('toggleCampaign');
-    if (campaignButton) {
-        if (item.has_campaigns) {
-            campaignButton.style.display = 'block';
-        } else {
-            campaignButton.style.display = 'none';
-        }
-    }
-    
-    // If this brigade has campaign data, add its trail + list without clearing existing brigades.
-    if (item.has_campaigns) {
-        showCampaigns({ toggleIfVisible: false, brigadeName: item.name });
-    }
 
-    // Show popup and update sidebar (same as handleMarkerClick but without hiding the button)
+    // Show popup and update sidebar (same as handleMarkerClick)
     const popupContent = generatePopupContent({
         name: item.name,
         datum_formiranja: item.formation_date,
@@ -1028,44 +1007,22 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
         }
     });
     
-    // Create polyline if we have at least 2 points
-    if (pathCoords.length >= 2) {
-        // Apply Catmull-Rom spline smoothing for smoother curves
-        const smoothedCoords = catmullRomSpline(pathCoords, 0.85, 5);
+    // Create polyline if we have at least 2 distinct points
+    const uniqueCoords = pathCoords.filter((p, i) => i === 0 || p[0] !== pathCoords[i - 1][0] || p[1] !== pathCoords[i - 1][1]);
+    if (uniqueCoords.length >= 2) {
+        // Smooth solid line (same style as the RAG project), coloured per brigade
+        const smoothedCoords = catmullRomSpline(uniqueCoords, 0.5, 12);
         
         const campaignPath = L.polyline(smoothedCoords, {
             color,
-            weight: 4,
-            opacity: 0.75,
-            dashArray: '5, 10',
+            weight: 3,
+            opacity: 0.8,
             lineJoin: 'round',
             lineCap: 'round'
         });
         
         // Add the line to the layer first (so markers appear on top)
         brigadeLayer.addLayer(campaignPath);
-        
-        // Add arrow decorators to show direction of movement
-        const decorator = L.polylineDecorator(campaignPath, {
-            patterns: [
-                {
-                    offset: '10%',
-                    repeat: 100,
-                    symbol: L.Symbol.arrowHead({
-                        pixelSize: 12,
-                        polygon: false,
-                        pathOptions: {
-                            stroke: true,
-                            weight: 3,
-                            color,
-                            opacity: 0.8
-                        }
-                    })
-                }
-            ]
-        });
-        
-        brigadeLayer.addLayer(decorator);
     }
     
     // Track if first marker has been added (formation site)
@@ -1092,9 +1049,9 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
         // First marker (formation site) is slightly larger for readability.
         if (!firstMarkerAdded) {
             marker = L.circleMarker([coords.lat, coords.lng], {
-                radius: 8,
+                radius: 10,
                 fillColor: color,
-                color: '#ffffff',
+                color: '#1d2a38',
                 weight: 2,
                 opacity: 1,
                 fillOpacity: 0.95
@@ -1103,12 +1060,12 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
         } else {
             // Regular campaign markers.
             marker = L.circleMarker([coords.lat, coords.lng], {
-                radius: 6,
+                radius: 7,
                 fillColor: color,
-                color,
-                weight: 2,
-                opacity: 1,
-                fillOpacity: 0.8
+                color: '#1d2a38',
+                weight: 1.5,
+                opacity: 0.9,
+                fillOpacity: 0.85
             });
         }
         
