@@ -34,15 +34,22 @@ const argv = yargs(hideBin(process.argv))
         type: 'boolean',
         default: false
     })
+    .option('replace', {
+        describe: 'Delete all existing campaigns of the brigade before importing (rolled back if any row fails)',
+        type: 'boolean',
+        default: false
+    })
     .help()
     .argv;
 
 const campaignsFilePath = path.resolve(argv.file); // Use the file path provided by the user
 const forceUpdate = argv.force;
+const replaceExisting = argv.replace;
 
 // Main function to import campaigns
 async function importCampaigns() {
     let connection;
+    let inTransaction = false;
 
     try {
         // Read the JSON file
@@ -67,11 +74,19 @@ async function importCampaigns() {
 
         console.log(`Found brigade with id ${brigade_id}. Proceeding with import...`);
 
+        if (replaceExisting) {
+            await connection.beginTransaction();
+            inTransaction = true;
+            const [deleted] = await connection.execute('DELETE FROM campaigns WHERE brigade_id = ?', [brigade_id]);
+            console.log(`Replace mode: removed ${deleted.affectedRows} existing records.`);
+        }
+
         // Extract movements array
         const movements = campaignsData.movements || [];
         let insertedCount = 0;
         let updatedCount = 0;
         let skippedCount = 0;
+        let errorCount = 0;
 
         for (const movement of movements) {
             const { date, place, coordinates, operation, division, notes } = movement;
@@ -147,8 +162,21 @@ async function importCampaigns() {
                     console.log(`Campaign record inserted: ${safePlace} (${safeDate})`);
                 }
             } catch (insertError) {
+                errorCount++;
                 console.error(`Error processing campaign record for ${safePlace}: ${insertError.message}`);
             }
+        }
+
+        if (inTransaction) {
+            if (errorCount > 0) {
+                await connection.rollback();
+                inTransaction = false;
+                console.error(`Replace aborted: ${errorCount} record(s) failed. Existing data was kept.`);
+                process.exitCode = 1;
+                return;
+            }
+            await connection.commit();
+            inTransaction = false;
         }
 
         console.log(`\nImport process completed.`);
@@ -156,7 +184,9 @@ async function importCampaigns() {
         console.log(`- Updated: ${updatedCount} records`);
         console.log(`- Skipped (unchanged): ${skippedCount} records`);
     } catch (error) {
+        if (inTransaction) await connection.rollback();
         console.error('Error during import:', error.message);
+        process.exitCode = 1;
     } finally {
         if (connection) {
             await connection.end();
