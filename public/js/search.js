@@ -30,11 +30,17 @@ const TYPE_TO_LAYER_MAP = {
 // DOM Elements
 const searchBox = document.getElementById('search-box');
 const suggestionsBox = document.getElementById('suggestions');
+const searchContainer = searchBox.parentElement;
+let suggestionRequestId = 0;
+
+function hideSuggestions() {
+    suggestionRequestId++;
+    suggestionsBox.style.display = 'none';
+}
 
 // Fetch suggestions dynamically
 async function fetchSuggestions(query) {
     if (!query) {
-        suggestionsBox.style.display = 'none';
         return [];
     }
 
@@ -54,9 +60,9 @@ async function fetchSuggestions(query) {
 
 // Handle search result selection
 function handleSearchSelection(item) {
-    // Clear the search box and suggestions
+    // Update the search box and hide suggestions
     searchBox.value = item.name;
-    suggestionsBox.style.display = 'none';
+    hideSuggestions();
     document.dispatchEvent(new CustomEvent('nob:search-changed'));
 
     // Fetch the selected item's details
@@ -158,6 +164,22 @@ function displaySuggestions(suggestions) {
 // Handle input event
 searchBox.addEventListener('input', async () => {
     const query = searchBox.value.trim();
+    const requestId = ++suggestionRequestId;
+    if (!query) {
+        suggestionsBox.style.display = 'none';
+        return;
+    }
+
     const suggestions = await fetchSuggestions(query);
-    displaySuggestions(suggestions);
+    if (requestId === suggestionRequestId) {
+        displaySuggestions(suggestions);
+    }
+});
+
+searchContainer.addEventListener('mouseleave', hideSuggestions);
+document.addEventListener('pointerdown', (event) => {
+    if (!searchContainer.contains(event.target)) hideSuggestions();
+});
+searchBox.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hideSuggestions();
 });

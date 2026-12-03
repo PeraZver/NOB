@@ -7,7 +7,7 @@ An interactive web application displaying historical military units, battles, an
 - Interactive Map: Browse military units, divisions, brigades, corps, and detachments on an interactive map
 - Occupied Territories: View different occupation zones during WWII
 - Campaign Movements: Click on brigade markers to view their campaign movements and operations
-- Search Functionality: Search for specific military units
+- Search Functionality: Search for specific military units; suggestions close when you move away or click outside, while the campaign list remains filtered by the search text
 - Filter by timestamp: search based on the time specified filter
 - Detailed Information: Click on markers to view detailed information about each unit
 - Using GPT to fetch and organize historical records into campaign data
