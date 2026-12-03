@@ -93,6 +93,7 @@ export function showCampaignListPanel(items, title, options = {}) {
 
     // Build list
     const body = panel.querySelector('.campaign-list-panel-body');
+    const scrollTop = body.scrollTop;
     body.innerHTML = '';
     items.forEach(item => {
         const el = document.createElement('div');
@@ -116,6 +117,7 @@ export function showCampaignListPanel(items, title, options = {}) {
         });
         body.appendChild(el);
     });
+    body.scrollTop = scrollTop;
 
     panel.classList.remove('hidden');
     applyCampaignListLayout(container);
@@ -146,6 +148,9 @@ export function hideCampaignListPanel(brigadeId = null) {
     if (panel) {
         panel.remove();
     }
+    if (container.dataset.expanded === String(brigadeId)) {
+        container.dataset.expanded = '';
+    }
 
     const remaining = container.querySelectorAll('.campaign-list-panel').length;
     if (remaining === 0) {
@@ -165,11 +170,7 @@ function applyCampaignListLayout(container) {
     container.classList.toggle('stacked', stacked);
 
     // Expanded id lives on the container so it survives panel rebuilds on timeline refresh.
-    let expandedId = container.dataset.expanded || '';
-    if (!panels.some(p => p.dataset.brigadeId === expandedId)) {
-        expandedId = '';
-        container.dataset.expanded = '';
-    }
+    const expandedId = container.dataset.expanded || '';
     panels.forEach(p => p.classList.toggle('expanded', stacked && p.dataset.brigadeId === expandedId));
 }
 

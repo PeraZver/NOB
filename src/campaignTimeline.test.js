@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-test('timeline filters and restores all selected brigade campaigns', async () => {
+test('timeline filters and restores all selected brigade campaigns', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     const listeners = {};
     const elements = {};
     const classList = { add() {}, remove() {}, contains() { return false; } };
@@ -29,7 +30,7 @@ test('timeline filters and restores all selected brigade campaigns', async () =>
     }
     const L = {
         layerGroup: group,
-        polyline(coords) { return { type: 'line', coords }; },
+        polyline(coords) { return { type: 'line', coords, setLatLngs(next) { this.coords = next; } }; },
         circleMarker(coords) { return { type: 'marker', coords, bindTooltip() {}, bindPopup() {}, on() {} }; }
     };
     const context = vm.createContext({ console, document, L, CustomEvent: class {}, setTimeout, clearTimeout, URLSearchParams });
@@ -95,6 +96,9 @@ test('timeline filters and restores all selected brigade campaigns', async () =>
         const layers = state.visibleCampaignBrigades[id].layer.layers;
         return [layers.filter(layer => layer.type === 'marker').length, layers.filter(layer => layer.type === 'line').length];
     }
+    function advance(ms) {
+        for (let elapsed = 0; elapsed < ms; elapsed += 16) t.mock.timers.tick(16);
+    }
     move('timelineSliderBefore', 10);
     assert.deepEqual(counts('1'), [2, 1]);
     assert.deepEqual(counts('2'), [1, 0]);
@@ -104,6 +108,22 @@ test('timeline filters and restores all selected brigade campaigns', async () =>
     assert.deepEqual(counts('2'), [0, 0]);
     assert.equal(Object.keys(state.visibleCampaignBrigades).length, 2);
     move('timelineSliderBefore', 11);
+    // Forward moves reveal one campaign at a time instead of all at once.
+    assert.deepEqual(counts('1'), [1, 0]);
+    assert.deepEqual(counts('2'), [1, 0]);
+    advance(300);
+    assert.ok(counts('1')[0] < 3);
+    advance(10000);
+    assert.deepEqual(counts('1'), [3, 1]);
+    assert.deepEqual(counts('2'), [2, 1]);
+    assert.equal(panels.get('1').length, 3);
+
+    // Moving back in time removes them all at once.
+    move('timelineSliderBefore', 10);
+    assert.deepEqual(counts('1'), [2, 1]);
+    assert.deepEqual(counts('2'), [1, 0]);
+    move('timelineSliderBefore', 11);
+    advance(10000);
     assert.deepEqual(counts('1'), [3, 1]);
     assert.deepEqual(counts('2'), [2, 1]);
     move('timelineSliderAfter', 10);
@@ -112,4 +132,17 @@ test('timeline filters and restores all selected brigade campaigns', async () =>
     timeline.namespace.resetTimeline();
     assert.deepEqual(counts('1'), [3, 1]);
     assert.deepEqual(counts('2'), [2, 1]);
+
+    // A large jump reveals everything within the 1.5s budget.
+    state.allLayerData.campaigns[3] = Array.from({ length: 60 }, (_, i) => ({
+        date: '1942-03-10',
+        geo_location: `POINT(${10 + i} ${10 + i})`
+    }));
+    state.selectedBrigadeId = 3;
+    mapLayers.namespace.showCampaigns({ brigadeName: 'Third' });
+    move('timelineSliderBefore', 0);
+    assert.deepEqual(counts('3'), [0, 0]);
+    move('timelineSliderBefore', 11);
+    advance(1500);
+    assert.deepEqual(counts('3'), [60, 1]);
 });

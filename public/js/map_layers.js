@@ -32,6 +32,38 @@ const FREE_TERRITORIES_PATH = 'assets/territory/free-territories.json';
 
 let campaignPanelCloseListenerBound = false;
 
+const CAMPAIGN_REVEAL_STEP_MS = 450;
+// Kept under 1.5s overall; frame timing adds some overhead on top
+const CAMPAIGN_REVEAL_MAX_MS = 1400;
+const CAMPAIGN_REVEAL_MAX_BATCHES = 24;
+const CAMPAIGN_SPLINE_STEPS = 12;
+
+function campaignKey(campaign) {
+    return String(campaign.id ?? `${campaign.date}|${campaign.place}|${campaign.geo_location}`);
+}
+
+function prefersReducedMotion() {
+    return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+function scheduleFrame(callback) {
+    if (typeof requestAnimationFrame === 'function') {
+        const id = requestAnimationFrame(callback);
+        return () => cancelAnimationFrame(id);
+    }
+    const id = setTimeout(callback, 16);
+    return () => clearTimeout(id);
+}
+
+function scheduleTimer(callback, delay) {
+    const id = setTimeout(callback, delay);
+    return () => clearTimeout(id);
+}
+
+function stopCampaignAnimation(entry) {
+    entry?.cancelAnimation?.();
+}
+
 function escapeHtml(value) {
     return String(value || '')
         .replace(/&/g, '&amp;')
@@ -146,6 +178,7 @@ function removeCampaignForBrigade(brigadeId) {
         return;
     }
 
+    stopCampaignAnimation(active);
     if (layerState.campaignsLayer && active.layer) {
         layerState.campaignsLayer.removeLayer(active.layer);
     }
@@ -165,6 +198,7 @@ function removeCampaignForBrigade(brigadeId) {
 }
 
 function clearAllCampaignMovements() {
+    Object.values(layerState.visibleCampaignBrigades).forEach(stopCampaignAnimation);
     if (layerState.campaignsLayer) {
         map.removeLayer(layerState.campaignsLayer);
     }
@@ -522,10 +556,11 @@ export function showLayerFromAPI(apiEndpoint, layerName, markdownFile = null, gr
 }
 
 // Function to refresh all visible layers with year filter
-export function refreshAllVisibleLayers() {
+export function refreshAllVisibleLayers(options = {}) {
     // Handle campaigns separately since they're stored per brigade and can be visible simultaneously
     if (layerState.isCampaignsLayerVisible) {
         const activeCampaigns = Object.values(layerState.visibleCampaignBrigades || {});
+        activeCampaigns.forEach(stopCampaignAnimation);
         if (activeCampaigns.length > 0) {
             if (layerState.campaignsLayer) {
                 map.removeLayer(layerState.campaignsLayer);
@@ -539,7 +574,11 @@ export function refreshAllVisibleLayers() {
             nextActive.forEach(entry => {
                 const data = layerState.allLayerData.campaigns?.[entry.brigadeId];
                 if (data && data.length > 0) {
-                    renderCampaigns(data, entry.brigadeId, entry.brigadeName, { color: entry.color });
+                    renderCampaigns(data, entry.brigadeId, entry.brigadeName, {
+                        color: entry.color,
+                        animate: options.animate,
+                        previousShownKeys: entry.shownKeys
+                    });
                 }
             });
 
@@ -988,69 +1027,72 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
     
     const rootLayer = ensureCampaignRootLayer();
     const brigadeLayer = L.layerGroup();
-    
-    // Create chronological line connecting campaign markers
-    // Extract coordinates from campaigns with valid locations (data is already sorted by date ASC)
-    const pathCoords = [];
+
+    // Located campaigns in chronological order (data is already sorted by date ASC)
+    const placed = [];
     filteredData.forEach(campaign => {
-        if (campaign.geo_location) {
-            const coords = parsePoint(campaign.geo_location);
-            if (coords) {
-                pathCoords.push([coords.lat, coords.lng]);
-            }
-        }
-    });
-    
-    // Create polyline if we have at least 2 distinct points
-    const uniqueCoords = pathCoords.filter((p, i) => i === 0 || p[0] !== pathCoords[i - 1][0] || p[1] !== pathCoords[i - 1][1]);
-    if (uniqueCoords.length >= 2) {
-        // Smooth solid line (same style as the RAG project), coloured per brigade
-        const smoothedCoords = catmullRomSpline(uniqueCoords, 0.5, 12);
-        
-        const campaignPath = L.polyline(smoothedCoords, {
-            color,
-            weight: 3,
-            opacity: 0.8,
-            lineJoin: 'round',
-            lineCap: 'round'
-        });
-        
-        // Add the line to the layer first (so markers appear on top)
-        brigadeLayer.addLayer(campaignPath);
-    }
-    
-    // Track if first marker has been added (formation site)
-    let firstMarkerAdded = false;
-    
-    // Collect list items for the campaign panel
-    const campaignListItems = [];
-    
-    filteredData.forEach(campaign => {
-        if (!campaign.geo_location) {
-            console.warn(`Skipping campaign without location: ${campaign.place}`);
-            return;
-        }
-        
-        // Parse the POINT geometry
-        const coords = parsePoint(campaign.geo_location);
+        const coords = campaign.geo_location ? parsePoint(campaign.geo_location) : null;
         if (!coords) {
-            console.warn(`Skipping campaign with invalid location: ${campaign.place}`);
+            console.warn(`Skipping campaign without a valid location: ${campaign.place}`);
             return;
         }
-        
+        placed.push({ campaign, coords, key: campaignKey(campaign), isFirst: placed.length === 0 });
+    });
+
+    // Consecutive duplicates collapse into one trail vertex
+    const trailPoints = [];
+    placed.forEach(item => {
+        const last = trailPoints[trailPoints.length - 1];
+        if (!last || last[0] !== item.coords.lat || last[1] !== item.coords.lng) {
+            trailPoints.push([item.coords.lat, item.coords.lng]);
+        }
+        item.trailIndex = trailPoints.length - 1;
+    });
+    const smoothed = catmullRomSpline(trailPoints, 0.5, CAMPAIGN_SPLINE_STEPS);
+    // Index into `smoothed` at which each trail vertex is reached
+    const splineIndexOf = k => (k === 0 ? 0 : trailPoints.length === 2 ? k : k * CAMPAIGN_SPLINE_STEPS + 1);
+
+    let trail = null;
+    let trailEnd = -1;
+    const drawTrailTo = endIndex => {
+        trailEnd = endIndex;
+        const coords = smoothed.slice(0, endIndex + 1);
+        if (coords.length < 2) return;
+        if (trail) {
+            trail.setLatLngs(coords);
+            return;
+        }
+        trail = L.polyline(coords, { color, weight: 3, opacity: 0.8, lineJoin: 'round', lineCap: 'round' });
+        brigadeLayer.addLayer(trail);
+        trail.bringToBack?.();
+    };
+
+    const entry = {
+        brigadeId: brigadeKey,
+        brigadeName: resolvedBrigadeName,
+        color,
+        layer: brigadeLayer,
+        shownKeys: new Set(),
+        cancelAnimation: null
+    };
+
+    // Creates the marker and list-panel item for one campaign
+    const addMarker = (item, fadeIn) => {
+        const { campaign, coords } = item;
         let marker;
         
         // First marker (formation site) is slightly larger for readability.
-        if (!firstMarkerAdded) {
+        const className = fadeIn ? 'campaign-marker-reveal' : undefined;
+        if (item.isFirst) {
             marker = L.circleMarker([coords.lat, coords.lng], {
                 radius: 10,
                 fillColor: color,
                 color: '#1d2a38',
                 weight: 2,
                 opacity: 1,
-                fillOpacity: 0.95
+                fillOpacity: 0.95,
+                className
             });
-            firstMarkerAdded = true;
         } else {
             // Regular campaign markers.
             marker = L.circleMarker([coords.lat, coords.lng], {
@@ -1059,7 +1101,8 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
                 color: '#1d2a38',
                 weight: 1.5,
                 opacity: 0.9,
-                fillOpacity: 0.85
+                fillOpacity: 0.85,
+                className
             });
         }
         
@@ -1115,7 +1158,7 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
         // Collect item for the right-side campaign list panel
         const itemCoords = [coords.lat, coords.lng];
         const itemMarker = marker;
-        campaignListItems.push({
+        item.listItem = {
             dateStr: campaign.date ? formatCampaignDate(campaign.date) : '',
             place: campaign.place || 'Unknown location',
             operation: campaign.operation || '',
@@ -1126,16 +1169,22 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
                 const targetZoom = Math.max(map.getZoom(), 9);
                 map.flyTo(L.latLng(itemCoords[0], itemCoords[1]), targetZoom, { animate: true });
             }
-        });
-    });
-    
-    rootLayer.addLayer(brigadeLayer);
-    layerState.visibleCampaignBrigades[brigadeKey] = {
-        brigadeId: brigadeKey,
-        brigadeName: resolvedBrigadeName,
-        color,
-        layer: brigadeLayer
+        };
     };
+
+    // Markers already on screen stay; only newly in-range ones are revealed one by one.
+    const previousShown = options.animate && !prefersReducedMotion() ? options.previousShownKeys : null;
+    const initial = previousShown ? placed.filter(item => previousShown.has(item.key)) : placed;
+    const pending = previousShown ? placed.filter(item => !previousShown.has(item.key)) : [];
+
+    drawTrailTo(initial.length ? splineIndexOf(Math.max(...initial.map(item => item.trailIndex))) : -1);
+    initial.forEach(item => {
+        addMarker(item, false);
+        entry.shownKeys.add(item.key);
+    });
+
+    rootLayer.addLayer(brigadeLayer);
+    layerState.visibleCampaignBrigades[brigadeKey] = entry;
     layerState.isCampaignsLayerVisible = true;
     
     // Build panel title with optional date filter note.
@@ -1146,12 +1195,62 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
     }
 
     // Show one panel per brigade on the right edge of the map.
-    showCampaignListPanel(campaignListItems, panelTitle, {
-        brigadeId: brigadeKey,
-        color
-    });
+    const showPanel = () => showCampaignListPanel(
+        placed.filter(item => entry.shownKeys.has(item.key)).map(item => item.listItem),
+        panelTitle,
+        { brigadeId: brigadeKey, color }
+    );
+    showPanel();
 
     updateCampaignMovementLegend();
+
+    if (pending.length === 0) {
+        return;
+    }
+
+    // Large jumps reveal several markers per step so the whole trail stays within the time budget.
+    const batchSize = Math.ceil(pending.length / CAMPAIGN_REVEAL_MAX_BATCHES);
+    const batchCount = Math.ceil(pending.length / batchSize);
+    const stepMs = Math.min(CAMPAIGN_REVEAL_STEP_MS, CAMPAIGN_REVEAL_MAX_MS / batchCount);
+    const growFrames = Math.max(1, Math.floor((stepMs * 0.6) / 16));
+    let cancelPending = null;
+    entry.cancelAnimation = () => {
+        cancelPending?.();
+        cancelPending = null;
+    };
+
+    // The trail grows toward the next campaign, its marker fades in on arrival, then the next one starts.
+    const revealAt = n => {
+        if (n >= batchCount) {
+            entry.cancelAnimation = null;
+            return;
+        }
+        const batch = pending.slice(n * batchSize, (n + 1) * batchSize);
+        const from = trailEnd;
+        const to = Math.max(from, splineIndexOf(batch[batch.length - 1].trailIndex));
+        const arrive = () => {
+            batch.forEach(item => {
+                addMarker(item, true);
+                entry.shownKeys.add(item.key);
+            });
+            showPanel();
+            cancelPending = scheduleTimer(() => revealAt(n + 1), stepMs * 0.4);
+        };
+        const grow = frame => {
+            drawTrailTo(from + Math.round(((to - from) * frame) / growFrames));
+            if (frame < growFrames) {
+                cancelPending = scheduleFrame(() => grow(frame + 1));
+            } else {
+                arrive();
+            }
+        };
+        if (to > from && to > 0) {
+            grow(1);
+        } else {
+            arrive();
+        }
+    };
+    revealAt(0);
 }
 
 /**

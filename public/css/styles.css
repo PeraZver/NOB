@@ -921,6 +921,18 @@ body {
     font-style: italic;
 }
 
+/* Marker revealed by the timeline: fades in while growing from its centre */
+@keyframes campaign-marker-reveal {
+    from { opacity: 0; transform: scale(0.2); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.campaign-marker-reveal {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: campaign-marker-reveal 0.45s ease-out;
+}
+
 /* Top-center legend for currently visible campaign movement lines */
 .campaign-movement-legend {
     position: absolute;

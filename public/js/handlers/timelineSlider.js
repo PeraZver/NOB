@@ -172,7 +172,7 @@ function handleSliderChange(event, sliderType) {
                                layerState.isBattlesLayerVisible;
 
         if (hasActiveLayer) {
-            refreshAllVisibleLayers();
+            refreshAllVisibleLayers({ animate: true });
         }
     }
 }
