@@ -165,6 +165,7 @@ function handleSliderChange(event, sliderType) {
         refreshFreeTerritoryOverlays();
 
         const hasActiveLayer = layerState.isBrigadesLayerVisible || 
+                               layerState.isCampaignsLayerVisible ||
                                layerState.isDetachmentLayerVisible || 
                                layerState.isDivisionLayerVisible || 
                                layerState.isCorpsLayerVisible ||
@@ -304,6 +305,7 @@ export function resetTimeline() {
     layerState.selectedMonth = null;
 
     refreshFreeTerritoryOverlays();
+    refreshAllVisibleLayers();
 }
 
 /**

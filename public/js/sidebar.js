@@ -118,6 +118,7 @@ export function showCampaignListPanel(items, title, options = {}) {
     });
 
     panel.classList.remove('hidden');
+    applyCampaignListLayout(container);
     if (existingVisibleCount === 0) {
         document.dispatchEvent(new CustomEvent('campaignListPanelShown'));
     }
@@ -150,7 +151,26 @@ export function hideCampaignListPanel(brigadeId = null) {
     if (remaining === 0) {
         container.classList.add('hidden');
         document.dispatchEvent(new CustomEvent('campaignListPanelHidden'));
+    } else {
+        applyCampaignListLayout(container);
     }
+}
+
+// With 3+ trails the panels stack into an accordion so they can't cover the map.
+const CAMPAIGN_LIST_STACK_THRESHOLD = 3;
+
+function applyCampaignListLayout(container) {
+    const panels = [...container.querySelectorAll('.campaign-list-panel')];
+    const stacked = panels.length >= CAMPAIGN_LIST_STACK_THRESHOLD;
+    container.classList.toggle('stacked', stacked);
+
+    // Expanded id lives on the container so it survives panel rebuilds on timeline refresh.
+    let expandedId = container.dataset.expanded || '';
+    if (!panels.some(p => p.dataset.brigadeId === expandedId)) {
+        expandedId = '';
+        container.dataset.expanded = '';
+    }
+    panels.forEach(p => p.classList.toggle('expanded', stacked && p.dataset.brigadeId === expandedId));
 }
 
 /**
@@ -169,6 +189,14 @@ function createCampaignListPanel(panelId, panelKey) {
         </div>
         <div class="campaign-list-panel-body"></div>
     `;
+
+    panel.querySelector('.campaign-list-panel-header').addEventListener('click', () => {
+        const container = panel.parentElement;
+        if (!container || !container.classList.contains('stacked')) return;
+        const isOpen = container.dataset.expanded === panel.dataset.brigadeId;
+        container.dataset.expanded = isOpen ? '' : panel.dataset.brigadeId;
+        applyCampaignListLayout(container);
+    });
 
     const closeBtn = panel.querySelector('.campaign-list-panel-close');
     closeBtn.addEventListener('click', (e) => {

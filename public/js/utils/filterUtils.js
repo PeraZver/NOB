@@ -182,16 +182,10 @@ export function filterCampaignsByDate(data, selectedYear, selectedMonth, startYe
                 return false;
             }
 
-            // Create filter range dates
             const rangeStart = new Date(startYear, startMonth ? startMonth - 1 : 0, 1);
-            // For endMonth: if provided, use next month with day 0 to get last day of endMonth
-            // If null, use December 31
-            const rangeEnd = endMonth 
-                ? new Date(endYear, endMonth, 0)  // Last day of endMonth
-                : new Date(endYear, 11, 31);      // December 31 when null
-            
-            // Campaign is in range if it occurred between start and end dates
-            return campaignDate >= rangeStart && campaignDate <= rangeEnd;
+            const rangeEnd = new Date(endYear, endMonth || 12, 1);
+
+            return campaignDate >= rangeStart && campaignDate < rangeEnd;
         });
     }
     
@@ -212,15 +206,7 @@ export function filterCampaignsByDate(data, selectedYear, selectedMonth, startYe
             return false;
         }
 
-        const campaignYear = campaignDate.getFullYear();
-        const campaignMonth = campaignDate.getMonth() + 1;
-
-        if (selectedMonth) {
-            const filterDate = new Date(selectedYear, selectedMonth, 0);
-            return campaignDate <= filterDate;
-        }
-
-        const filterYearEnd = new Date(selectedYear, 11, 31);
-        return campaignDate <= filterYearEnd;
+        const filterEnd = new Date(selectedYear, selectedMonth || 12, 1);
+        return campaignDate < filterEnd;
     });
 }

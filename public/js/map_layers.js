@@ -986,12 +986,6 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
         layerState.selectedMonthEnd
     );
     
-    if (filteredData.length === 0) {
-        removeCampaignForBrigade(brigadeKey);
-        updateSidebar(`<p>No campaign data available for ${resolvedBrigadeName} in the selected time period.</p>`);
-        return;
-    }
-    
     const rootLayer = ensureCampaignRootLayer();
     const brigadeLayer = L.layerGroup();
     

@@ -140,7 +140,6 @@ body {
     left: 0;
     right: 0;
     top: 100%;
-    margin-top: 4px;
     z-index: 2000;
     background: var(--nob-slate);
     border: 1px solid rgba(255, 255, 255, 0.25);
@@ -785,6 +784,44 @@ body {
 
 .campaign-list-container.hidden {
     display: none;
+}
+
+/* 3+ trails: single column accordion, one brigade list open at a time */
+.campaign-list-container.stacked {
+    flex-direction: column;
+    gap: 4px;
+    width: 260px;
+    max-height: calc(100vh - 190px);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.campaign-list-container.stacked .campaign-list-panel {
+    width: 100%;
+    min-width: 0;
+    flex-shrink: 0;
+    max-height: none;
+}
+
+.campaign-list-container.stacked .campaign-list-panel-header {
+    cursor: pointer;
+    border-left: 5px solid var(--campaign-panel-color);
+}
+
+.campaign-list-container.stacked .campaign-list-panel-title::after {
+    content: ' \25B8';
+}
+
+.campaign-list-container.stacked .campaign-list-panel.expanded .campaign-list-panel-title::after {
+    content: ' \25BE';
+}
+
+.campaign-list-container.stacked .campaign-list-panel:not(.expanded) .campaign-list-panel-body {
+    display: none;
+}
+
+.campaign-list-container.stacked .campaign-list-panel.expanded .campaign-list-panel-body {
+    max-height: 40vh;
 }
 
 /* Campaign list panel - rendered as cards inside the container */
