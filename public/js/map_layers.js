@@ -31,6 +31,8 @@ const BATTLE_OVERLAYS_PATH = 'assets/battles/overlays.json';
 const FREE_TERRITORIES_PATH = 'assets/territory/free-territories.json';
 
 let campaignPanelCloseListenerBound = false;
+let freeTerritoryConfigPromise = null;
+let freeTerritoryRefreshVersion = 0;
 
 const CAMPAIGN_REVEAL_STEP_MS = 450;
 // Kept under 1.5s overall; frame timing adds some overhead on top
@@ -230,6 +232,7 @@ export function clearActiveBattleOverlayIfOutside(latlng) {
 }
 
 function clearActiveFreeTerritories() {
+    freeTerritoryRefreshVersion += 1;
     if (layerState.freeTerritoryLayer) {
         map.removeLayer(layerState.freeTerritoryLayer);
         layerState.freeTerritoryLayer = null;
@@ -277,17 +280,18 @@ async function ensureBattleOverlayConfigIndex() {
     }
 }
 
-async function ensureFreeTerritoryOverlayConfigIndex() {
+export async function ensureFreeTerritoryOverlayConfigIndex() {
     if (layerState.freeTerritoryOverlayConfigIndex) {
         return layerState.freeTerritoryOverlayConfigIndex;
     }
 
-    if (layerState.freeTerritoryOverlayConfigLoadAttempted) {
-        return null;
+    if (!freeTerritoryConfigPromise) {
+        freeTerritoryConfigPromise = loadFreeTerritoryOverlayConfigIndex();
     }
+    return freeTerritoryConfigPromise;
+}
 
-    layerState.freeTerritoryOverlayConfigLoadAttempted = true;
-
+async function loadFreeTerritoryOverlayConfigIndex() {
     try {
         const response = await fetch(FREE_TERRITORIES_PATH);
         if (!response.ok) {
@@ -315,6 +319,8 @@ async function ensureFreeTerritoryOverlayConfigIndex() {
     } catch (error) {
         console.error('Failed to load free territories config:', error);
         return null;
+    } finally {
+        freeTerritoryConfigPromise = null;
     }
 }
 
@@ -332,6 +338,13 @@ function compareYearMonth(left, right) {
 
 function isWithinTimelineWindow(target, start, end) {
     return compareYearMonth(target, start) >= 0 && compareYearMonth(target, end) <= 0;
+}
+
+export function isFreeTerritoryActiveAt(entry, target) {
+    if (!target) return false;
+    const start = entry.visibleFrom || entry.displayFrom || entry.start;
+    const end = entry.visibleTo || entry.displayTo || entry.end;
+    return !start || !end || isWithinTimelineWindow(target, start, end);
 }
 
 function getCurrentTimelineEnd() {
@@ -361,33 +374,30 @@ function applyFreeTerritoryOverlayFilter(overlay, contrast = 1) {
 
 export async function refreshFreeTerritoryOverlays() {
     clearActiveFreeTerritories();
+    const refreshVersion = freeTerritoryRefreshVersion;
 
     if (!layerState.isFreeTerritoriesLayerVisible) {
+        updateLegend();
         return;
     }
 
     const timelineEnd = getCurrentTimelineEnd();
     if (!timelineEnd) {
+        updateLegend();
         return;
     }
 
     const overlayIndex = await ensureFreeTerritoryOverlayConfigIndex();
-    if (!overlayIndex) {
+    if (!overlayIndex || refreshVersion !== freeTerritoryRefreshVersion || !layerState.isFreeTerritoriesLayerVisible) {
         return;
     }
 
-    const activeOverlays = Object.values(overlayIndex).filter((entry) => {
-        const start = entry.visibleFrom || entry.displayFrom || entry.start;
-        const end = entry.visibleTo || entry.displayTo || entry.end;
-
-        if (!start || !end) {
-            return true;
-        }
-
-        return isWithinTimelineWindow(timelineEnd, start, end);
-    });
+    const activeOverlays = Object.entries(overlayIndex)
+        .filter(([key, entry]) => !layerState.disabledFreeTerritoryOverlays.has(key) && isFreeTerritoryActiveAt(entry, timelineEnd))
+        .map(([, entry]) => entry);
 
     if (activeOverlays.length === 0) {
+        updateLegend();
         return;
     }
 
@@ -403,6 +413,7 @@ export async function refreshFreeTerritoryOverlays() {
         applyFreeTerritoryOverlayFilter(overlay, config.contrast ?? 1);
         layerState.freeTerritoryLayer.addLayer(overlay);
     });
+    updateLegend();
 }
 
 function applyBattleOverlayFilter(overlay, contrast = 1) {

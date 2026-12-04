@@ -1,7 +1,7 @@
 import layerState from './layerState.js';
 import { API_ENDPOINTS } from './config.js';
 import { map, setLayerVisibility, isLayerVisible } from './map.js';
-import { showCampaigns } from './map_layers.js';
+import { showCampaigns, ensureFreeTerritoryOverlayConfigIndex, isFreeTerritoryActiveAt, refreshFreeTerritoryOverlays } from './map_layers.js';
 
 const TOGGLES = {
     toggleDetachments: { layer: 'Detachments', group: 'detachmentLayer' },
@@ -14,6 +14,84 @@ const TOGGLES = {
 };
 
 let campaignBrigades = [];
+let freeTerritoryOverlays = null;
+
+function formatTerritoryDate(date) {
+    if (!date || !Number.isInteger(date.month) || date.month < 1 || date.month > 12 || !Number.isInteger(date.year)) {
+        return null;
+    }
+    return `${new Date(Date.UTC(date.year, date.month - 1)).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })} ${date.year}`;
+}
+
+function formatTerritoryRange(entry) {
+    const start = formatTerritoryDate(entry.visibleFrom || entry.displayFrom || entry.start);
+    const end = formatTerritoryDate(entry.visibleTo || entry.displayTo || entry.end);
+    if (!start || !end) return 'All timeline dates';
+    return start === end ? start : `${start} - ${end}`;
+}
+
+function renderFreeTerritoryList() {
+    const list = document.getElementById('freeTerritoryList');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!freeTerritoryOverlays || Object.keys(freeTerritoryOverlays).length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'acc-empty';
+        empty.textContent = freeTerritoryOverlays ? 'No territory overlays' : 'Could not load territory overlays';
+        list.appendChild(empty);
+        return;
+    }
+
+    Object.entries(freeTerritoryOverlays).forEach(([key, entry]) => {
+        const row = document.createElement('div');
+        row.className = 'opt territory-opt';
+        row.dataset.territoryId = key;
+        row.setAttribute('role', 'checkbox');
+        row.tabIndex = 0;
+        const label = document.createElement('span');
+        label.className = 'opt-label';
+        const name = document.createElement('span');
+        name.textContent = entry.name || key;
+        const dates = document.createElement('span');
+        dates.className = 'territory-dates';
+        dates.textContent = formatTerritoryRange(entry);
+        label.appendChild(name);
+        label.appendChild(dates);
+        row.appendChild(label);
+        const checkbox = document.createElement('span');
+        checkbox.className = 'cb';
+        row.appendChild(checkbox);
+
+        const activate = () => {
+            if (!isLayerVisible('Free Territories')) {
+                layerState.disabledFreeTerritoryOverlays.delete(key);
+                setLayerVisibility('Free Territories', true);
+            } else {
+                if (layerState.disabledFreeTerritoryOverlays.has(key)) {
+                    layerState.disabledFreeTerritoryOverlays.delete(key);
+                } else {
+                    layerState.disabledFreeTerritoryOverlays.add(key);
+                }
+                refreshFreeTerritoryOverlays();
+            }
+            syncState();
+        };
+        row.addEventListener('click', activate);
+        row.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                activate();
+            }
+        });
+        list.appendChild(row);
+    });
+    syncState();
+}
+
+async function loadFreeTerritoryList() {
+    freeTerritoryOverlays = await ensureFreeTerritoryOverlayConfigIndex();
+    renderFreeTerritoryList();
+}
 
 function normalizeToken(token) {
     return token.replace(/^(\d+)(\.|st|nd|rd|th|\.?-?(a|ja|va))?$/, '$1');
@@ -128,6 +206,21 @@ function syncState() {
     });
     const campaignsActive = Object.keys(layerState.visibleCampaignBrigades).length > 0;
     document.getElementById('toggleCampaigns')?.classList.toggle('has-active', campaignsActive);
+
+    const territoriesVisible = isLayerVisible('Free Territories');
+    document.getElementById('accFreeTerritories')?.classList.toggle('has-active', territoriesVisible);
+    const timelineEnd = layerState.selectedYearEnd == null || layerState.selectedMonthEnd == null
+        ? null : { year: layerState.selectedYearEnd, month: layerState.selectedMonthEnd };
+    document.querySelectorAll('.territory-opt').forEach(row => {
+        const key = row.dataset.territoryId;
+        const enabled = territoriesVisible && !layerState.disabledFreeTerritoryOverlays.has(key);
+        const active = enabled && isFreeTerritoryActiveAt(freeTerritoryOverlays[key], timelineEnd);
+        row.classList.toggle('on', enabled);
+        row.classList.toggle('territory-active', active);
+        row.setAttribute('aria-checked', String(enabled));
+        row.title = active ? 'Visible at the current timeline date'
+            : enabled ? 'Only visible during the listed dates' : 'Overlay disabled';
+    });
 }
 
 export function initSidebarMenu() {
@@ -162,4 +255,5 @@ export function initSidebarMenu() {
 
     syncState();
     loadCampaignBrigades();
+    loadFreeTerritoryList();
 }

@@ -14,7 +14,7 @@ let modalEscapeListenerAdded = false;
  * Initialize menu handlers for submenus and modals
  */
 export function initializeMenuHandlers() {
-    // Accordion headers (Formations, Campaigns): only one open at a time
+    // Accordion headers: only one open at a time
     document.querySelectorAll('.acc > .acc-header').forEach(header => {
         header.addEventListener('click', () => toggleAccordion(header.parentElement));
     });

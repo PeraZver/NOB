@@ -107,6 +107,7 @@ For detailed information about the code organization and architecture, see [docs
 
 Click on the menu items to toggle different layers:
 - Occupied Territory: View different occupation zones
+- Free Territories: Enable the layer and choose individual historical overlays; each appears when the right-hand timeline slider is within its listed month/year range
 - Detachments: View partisan detachment formation locations
 - Brigades: View partisan brigade formation locations
   - Click on a brigade marker to see the "Campaign" button

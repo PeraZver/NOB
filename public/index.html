@@ -55,7 +55,14 @@
 					<div class="acc-body" id="campaignList"></div>
 				</div>
 
-				<button type="button" id="toggleFreeTerritories" class="acc-header acc-toggle" data-close-menu>Free Territories <span class="cb"></span></button>
+				<div class="acc" id="accFreeTerritories">
+					<button type="button" class="acc-header">Free Territories <span class="acc-arrow">▸</span></button>
+					<div class="acc-body">
+						<div class="opt" id="toggleFreeTerritories" role="checkbox" aria-checked="false" tabindex="0"><span class="opt-label">Show free territories</span><span class="cb"></span></div>
+						<div class="acc-empty">Enabled maps appear when the right-hand timeline reaches their dates.</div>
+						<div id="freeTerritoryList"><div class="acc-empty">Loading territories...</div></div>
+					</div>
+				</div>
 				<button type="button" id="toggleBattles" class="acc-header acc-toggle" data-close-menu>Battles <span class="cb"></span></button>
 				<button type="button" id="toggleCrimes" class="acc-header acc-toggle" data-close-menu>Crimes <span class="cb"></span></button>
 

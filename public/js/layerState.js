@@ -23,7 +23,7 @@ const layerState = {
     freeTerritoryLayer: null,
     isFreeTerritoriesLayerVisible: false,
     freeTerritoryOverlayConfigIndex: null,
-    freeTerritoryOverlayConfigLoadAttempted: false,
+    disabledFreeTerritoryOverlays: new Set(),
     battlesLayer: null,
     isBattlesLayerVisible: false,
     activeBattleOverlayLayer: null,

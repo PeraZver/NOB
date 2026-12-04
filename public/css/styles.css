@@ -223,7 +223,8 @@ body {
     display: block;
 }
 
-#campaignList {
+#campaignList,
+#freeTerritoryList {
     max-height: 40vh;
     overflow-y: auto;
 }
@@ -299,6 +300,18 @@ body {
 .campaign-opt.on {
     background: #ffffff1c;
     box-shadow: inset 3px 0 0 #e74c3c;
+}
+
+.territory-dates {
+    display: block;
+    margin-top: 3px;
+    color: var(--nob-soft);
+    font-size: 12px;
+}
+
+.territory-opt.territory-active {
+    background: #ffffff1c;
+    box-shadow: inset 3px 0 0 var(--nob-accent);
 }
 
 .menu-footer {
