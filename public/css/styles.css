@@ -302,16 +302,9 @@ body {
     box-shadow: inset 3px 0 0 #e74c3c;
 }
 
-.territory-dates {
-    display: block;
-    margin-top: 3px;
-    color: var(--nob-soft);
-    font-size: 12px;
-}
-
-.territory-opt.territory-active {
+.territory-opt.on {
     background: #ffffff1c;
-    box-shadow: inset 3px 0 0 var(--nob-accent);
+    box-shadow: inset 3px 0 0 #e74c3c;
 }
 
 .menu-footer {

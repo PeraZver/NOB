@@ -347,17 +347,6 @@ export function isFreeTerritoryActiveAt(entry, target) {
     return !start || !end || isWithinTimelineWindow(target, start, end);
 }
 
-function getCurrentTimelineEnd() {
-    if (layerState.selectedYearEnd == null || layerState.selectedMonthEnd == null) {
-        return null;
-    }
-
-    return {
-        year: layerState.selectedYearEnd,
-        month: layerState.selectedMonthEnd
-    };
-}
-
 function applyFreeTerritoryOverlayFilter(overlay, contrast = 1) {
     const normalizedContrast = Number.isFinite(Number(contrast)) ? Number(contrast) : 1;
 
@@ -381,21 +370,13 @@ export async function refreshFreeTerritoryOverlays() {
         return;
     }
 
-    const timelineEnd = getCurrentTimelineEnd();
-    if (!timelineEnd) {
-        updateLegend();
-        return;
-    }
-
     const overlayIndex = await ensureFreeTerritoryOverlayConfigIndex();
     if (!overlayIndex || refreshVersion !== freeTerritoryRefreshVersion || !layerState.isFreeTerritoriesLayerVisible) {
         return;
     }
 
-    const activeOverlays = Object.entries(overlayIndex)
-        .filter(([key, entry]) => !layerState.disabledFreeTerritoryOverlays.has(key) && isFreeTerritoryActiveAt(entry, timelineEnd))
-        .map(([, entry]) => entry);
-
+    const selectedConfig = overlayIndex[layerState.selectedFreeTerritoryOverlay];
+    const activeOverlays = selectedConfig ? [selectedConfig] : [];
     if (activeOverlays.length === 0) {
         updateLegend();
         return;

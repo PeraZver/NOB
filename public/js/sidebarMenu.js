@@ -1,14 +1,13 @@
 import layerState from './layerState.js';
 import { API_ENDPOINTS } from './config.js';
 import { map, setLayerVisibility, isLayerVisible } from './map.js';
-import { showCampaigns, ensureFreeTerritoryOverlayConfigIndex, isFreeTerritoryActiveAt, refreshFreeTerritoryOverlays } from './map_layers.js';
+import { showCampaigns, ensureFreeTerritoryOverlayConfigIndex, refreshFreeTerritoryOverlays } from './map_layers.js';
 
 const TOGGLES = {
     toggleDetachments: { layer: 'Detachments', group: 'detachmentLayer' },
     toggleBrigades: { layer: 'Brigades', group: 'brigadesLayer' },
     toggleDivisions: { layer: 'Divisions', group: 'divisionLayer' },
     toggleCorps: { layer: 'Corps', group: 'corpsLayer' },
-    toggleFreeTerritories: { layer: 'Free Territories' },
     toggleBattles: { layer: 'Battles' },
     toggleCrimes: { layer: 'Crimes' }
 };
@@ -46,37 +45,22 @@ function renderFreeTerritoryList() {
         const row = document.createElement('div');
         row.className = 'opt territory-opt';
         row.dataset.territoryId = key;
-        row.setAttribute('role', 'checkbox');
+        row.setAttribute('role', 'button');
         row.tabIndex = 0;
         const label = document.createElement('span');
         label.className = 'opt-label';
-        const name = document.createElement('span');
-        name.textContent = entry.name || key;
-        const dates = document.createElement('span');
-        dates.className = 'territory-dates';
-        dates.textContent = formatTerritoryRange(entry);
-        label.appendChild(name);
-        label.appendChild(dates);
+        label.textContent = formatTerritoryRange(entry);
         row.appendChild(label);
-        const checkbox = document.createElement('span');
-        checkbox.className = 'cb';
-        row.appendChild(checkbox);
 
         const activate = () => {
+            layerState.selectedFreeTerritoryOverlay = layerState.selectedFreeTerritoryOverlay === key ? null : key;
             if (!isLayerVisible('Free Territories')) {
-                layerState.disabledFreeTerritoryOverlays.delete(key);
                 setLayerVisibility('Free Territories', true);
             } else {
-                if (layerState.disabledFreeTerritoryOverlays.has(key)) {
-                    layerState.disabledFreeTerritoryOverlays.delete(key);
-                } else {
-                    layerState.disabledFreeTerritoryOverlays.add(key);
-                }
                 refreshFreeTerritoryOverlays();
             }
             syncState();
-        };
-        row.addEventListener('click', activate);
+        };        row.addEventListener('click', activate);
         row.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
@@ -209,20 +193,13 @@ function syncState() {
 
     const territoriesVisible = isLayerVisible('Free Territories');
     document.getElementById('accFreeTerritories')?.classList.toggle('has-active', territoriesVisible);
-    const timelineEnd = layerState.selectedYearEnd == null || layerState.selectedMonthEnd == null
-        ? null : { year: layerState.selectedYearEnd, month: layerState.selectedMonthEnd };
     document.querySelectorAll('.territory-opt').forEach(row => {
-        const key = row.dataset.territoryId;
-        const enabled = territoriesVisible && !layerState.disabledFreeTerritoryOverlays.has(key);
-        const active = enabled && isFreeTerritoryActiveAt(freeTerritoryOverlays[key], timelineEnd);
-        row.classList.toggle('on', enabled);
-        row.classList.toggle('territory-active', active);
-        row.setAttribute('aria-checked', String(enabled));
-        row.title = active ? 'Visible at the current timeline date'
-            : enabled ? 'Only visible during the listed dates' : 'Overlay disabled';
+        const selected = territoriesVisible && layerState.selectedFreeTerritoryOverlay === row.dataset.territoryId;
+        row.classList.toggle('on', selected);
+        row.setAttribute('aria-pressed', String(selected));
+        row.title = selected ? 'Click to hide this overlay' : 'Click to show this overlay';
     });
 }
-
 export function initSidebarMenu() {
     Object.entries(TOGGLES).forEach(([id, { layer }]) => {
         const el = document.getElementById(id);

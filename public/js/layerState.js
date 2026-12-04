@@ -23,7 +23,7 @@ const layerState = {
     freeTerritoryLayer: null,
     isFreeTerritoriesLayerVisible: false,
     freeTerritoryOverlayConfigIndex: null,
-    disabledFreeTerritoryOverlays: new Set(),
+    selectedFreeTerritoryOverlay: null, // Key of the single overlay chosen by click
     battlesLayer: null,
     isBattlesLayerVisible: false,
     activeBattleOverlayLayer: null,
