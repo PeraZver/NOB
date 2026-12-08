@@ -302,7 +302,8 @@ body {
     box-shadow: inset 3px 0 0 #e74c3c;
 }
 
-.territory-opt.on {
+.territory-opt.on,
+#toggleOccupation.on {
     background: #ffffff1c;
     box-shadow: inset 3px 0 0 #e74c3c;
 }

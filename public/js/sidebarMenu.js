@@ -60,7 +60,8 @@ function renderFreeTerritoryList() {
                 refreshFreeTerritoryOverlays();
             }
             syncState();
-        };        row.addEventListener('click', activate);
+        };
+        row.addEventListener('click', activate);
         row.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
@@ -192,7 +193,9 @@ function syncState() {
     document.getElementById('toggleCampaigns')?.classList.toggle('has-active', campaignsActive);
 
     const territoriesVisible = isLayerVisible('Free Territories');
-    document.getElementById('accFreeTerritories')?.classList.toggle('has-active', territoriesVisible);
+    const occupationVisible = isLayerVisible('Occupied Territory');
+    document.getElementById('toggleOccupation')?.classList.toggle('on', occupationVisible);
+    document.getElementById('accFreeTerritories')?.classList.toggle('has-active', territoriesVisible || occupationVisible);
     document.querySelectorAll('.territory-opt').forEach(row => {
         const selected = territoriesVisible && layerState.selectedFreeTerritoryOverlay === row.dataset.territoryId;
         row.classList.toggle('on', selected);
@@ -214,11 +217,15 @@ export function initSidebarMenu() {
         });
     });
 
-    document.getElementById('toggleOccupation')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        setLayerVisibility('Occupied Territory', !isLayerVisible('Occupied Territory'));
+    const occupation = document.getElementById('toggleOccupation');
+    const toggleOccupation = () => setLayerVisibility('Occupied Territory', !isLayerVisible('Occupied Territory'));
+    occupation?.addEventListener('click', toggleOccupation);
+    occupation?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleOccupation();
+        }
     });
-
     document.addEventListener('nob:layers-changed', syncState);
     document.addEventListener('nob:search-changed', renderCampaignList);
     document.getElementById('search-box')?.addEventListener('input', renderCampaignList);
