@@ -89,7 +89,7 @@ async function importCampaigns() {
         let errorCount = 0;
 
         for (const movement of movements) {
-            const { date, place, coordinates, operation, division, notes } = movement;
+            const { date, place, coordinates, operation, division, division_id, notes } = movement;
 
             // Validate required fields
             if (!date || !place) {
@@ -108,12 +108,13 @@ async function importCampaigns() {
             const safePlace = place || null;
             const safeOperation = operation || null;
             const safeDivision = division || null;
+            const safeDivisionId = Number.isInteger(division_id) ? division_id : null;
             const safeNotes = notes || null;
 
             try {
                 // Check if a record with the same brigade_id, date, and place exists
                 const [existingRows] = await connection.execute(
-                    `SELECT id, operation, division, note, ST_AsText(geo_location) as geo_text 
+                    `SELECT id, operation, division, division_id, note, ST_AsText(geo_location) as geo_text 
                      FROM campaigns 
                      WHERE brigade_id = ? AND date = ? AND place = ?`,
                     [brigade_id, safeDate, safePlace]
@@ -126,18 +127,19 @@ async function importCampaigns() {
                     // Compare existing data with new data
                     const operationDiffers = existingRecord.operation !== safeOperation;
                     const divisionDiffers = existingRecord.division !== safeDivision;
+                    const divisionIdDiffers = existingRecord.division_id !== safeDivisionId;
                     const noteDiffers = existingRecord.note !== safeNotes;
                     const geoDiffers = existingGeoText !== geoLocation;
 
-                    const hasChanges = operationDiffers || divisionDiffers || noteDiffers || geoDiffers;
+                    const hasChanges = operationDiffers || divisionDiffers || divisionIdDiffers || noteDiffers || geoDiffers;
 
                     if (forceUpdate || hasChanges) {
                         // Update the existing record
                         await connection.execute(
                             `UPDATE campaigns 
-                             SET operation = ?, division = ?, note = ?, geo_location = ST_GeomFromText(?, 4326)
+                             SET operation = ?, division = ?, division_id = ?, note = ?, geo_location = ST_GeomFromText(?, 4326)
                              WHERE id = ?`,
-                            [safeOperation, safeDivision, safeNotes, geoLocation, existingRecord.id]
+                            [safeOperation, safeDivision, safeDivisionId, safeNotes, geoLocation, existingRecord.id]
                         );
 
                         updatedCount++;
@@ -153,9 +155,9 @@ async function importCampaigns() {
                 } else {
                     // Insert new record
                     await connection.execute(
-                        `INSERT INTO campaigns (brigade_id, date, place, geo_location, operation, division, note)
-                         VALUES (?, ?, ?, ST_GeomFromText(?, 4326), ?, ?, ?)`,
-                        [brigade_id, safeDate, safePlace, geoLocation, safeOperation, safeDivision, safeNotes]
+                        `INSERT INTO campaigns (brigade_id, date, place, geo_location, operation, division, division_id, note)
+                         VALUES (?, ?, ?, ST_GeomFromText(?, 4326), ?, ?, ?, ?)`,
+                        [brigade_id, safeDate, safePlace, geoLocation, safeOperation, safeDivision, safeDivisionId, safeNotes]
                     );
 
                     insertedCount++;

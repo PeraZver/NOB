@@ -17,6 +17,7 @@ import { filterDataByYear, filterBattlesByDateRange, filterCampaignsByDate } fro
 import { generatePopupContent, generateBattlePopupContent, generateCrimePopupContent } from './utils/popupUtils.js';
 import { formatCampaignDate } from './utils/dateUtils.js';
 import { catmullRomSpline } from './utils/splineUtils.js';
+import { computeDivisionShades } from './utils/divisionShade.js';
 import { icons, OCCUPIED_TERRITORY_CONFIG, LAYER_MAPPING, API_ENDPOINTS } from './config.js';
 // Notifies the sidebar (checkboxes, counts) that layer visibility or contents changed
 function updateLegend() {
@@ -73,6 +74,32 @@ function escapeHtml(value) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+const DIVISION_SHADE_COLORS = ['#7b8fa8', '#a8847b', '#7ba88a', '#a89b7b', '#997ba8', '#7ba3a8'];
+let divisionShadeLayer = null;
+
+// Rebuilds the translucent shades following trails shared by brigades of the same division
+function updateDivisionShades() {
+    if (divisionShadeLayer) {
+        map.removeLayer(divisionShadeLayer);
+        divisionShadeLayer = null;
+    }
+    const brigades = Object.values(layerState.visibleCampaignBrigades || {})
+        .map(entry => ({ brigadeId: entry.brigadeId, events: entry.divisionEvents || [] }));
+    const shades = computeDivisionShades(brigades);
+    if (shades.length === 0) return;
+
+    divisionShadeLayer = L.layerGroup().addTo(map);
+    shades.forEach((shade, i) => {
+        const color = DIVISION_SHADE_COLORS[i % DIVISION_SHADE_COLORS.length];
+        const line = L.polyline(catmullRomSpline(shade.points, 0.5, CAMPAIGN_SPLINE_STEPS), {
+            color, weight: 36, opacity: 0.28, lineJoin: 'round', lineCap: 'round'
+        });
+        line.bindTooltip(escapeHtml(shade.name), { sticky: true, className: 'campaign-tooltip' });
+        divisionShadeLayer.addLayer(line);
+        line.bringToBack?.();
+    });
 }
 
 function ensureCampaignRootLayer() {
@@ -197,6 +224,7 @@ function removeCampaignForBrigade(brigadeId) {
     }
 
     updateCampaignMovementLegend();
+    updateDivisionShades();
 }
 
 function clearAllCampaignMovements() {
@@ -209,6 +237,7 @@ function clearAllCampaignMovements() {
     layerState.visibleCampaignBrigades = {};
     hideCampaignListPanel();
     updateCampaignMovementLegend();
+    updateDivisionShades();
 }
 
 function clearActiveBattleOverlay() {
@@ -1065,7 +1094,16 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
         color,
         layer: brigadeLayer,
         shownKeys: new Set(),
-        cancelAnimation: null
+        cancelAnimation: null,
+        divisionEvents: placed
+            .filter(item => item.campaign.division_id != null)
+            .map(item => ({
+                date: item.campaign.date,
+                lat: item.coords.lat,
+                lng: item.coords.lng,
+                divisionId: item.campaign.division_id,
+                divisionName: item.campaign.division_name || item.campaign.division || ''
+            }))
     };
 
     // Creates the marker and list-panel item for one campaign
@@ -1178,6 +1216,7 @@ function renderCampaigns(data, brigadeId, brigadeName = null, options = {}) {
     rootLayer.addLayer(brigadeLayer);
     layerState.visibleCampaignBrigades[brigadeKey] = entry;
     layerState.isCampaignsLayerVisible = true;
+    updateDivisionShades();
     
     // Build panel title with optional date filter note.
     let panelTitle = resolvedBrigadeName;

@@ -18,17 +18,20 @@ const pool = require('../db/pool');
 async function getCampaignsByBrigade(brigadeId) {
     const query = `
         SELECT 
-            id, 
-            brigade_id, 
-            date, 
-            place, 
-            ST_AsText(geo_location) AS geo_location, 
-            operation, 
-            division, 
-            note 
-        FROM campaigns 
-        WHERE brigade_id = ?
-        ORDER BY date ASC
+            c.id, 
+            c.brigade_id, 
+            c.date, 
+            c.place, 
+            ST_AsText(c.geo_location) AS geo_location, 
+            c.operation, 
+            c.division, 
+            c.division_id, 
+            d.name AS division_name, 
+            c.note 
+        FROM campaigns c
+        LEFT JOIN divisions d ON d.id = c.division_id
+        WHERE c.brigade_id = ?
+        ORDER BY c.date ASC
     `;
     
     try {
