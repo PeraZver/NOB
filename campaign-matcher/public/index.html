@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campaign Matcher</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="title-row">
+            <h1>Campaign Matcher</h1>
+            <div class="header-actions">
+                <span id="scanInfo" class="muted"></span>
+                <button id="btnRescan" class="btn">Rescan library</button>
+                <button id="btnExport" class="btn">Copy matched campaigns</button>
+            </div>
+        </div>
+        <div class="stats">
+            <div class="stat"><div class="value" id="statTotal">-</div><div class="label">Books in library</div></div>
+            <div class="stat ok"><div class="value" id="statMatched">-</div><div class="label">Matched</div></div>
+            <div class="stat warn"><div class="value" id="statUnmatched">-</div><div class="label">Unmatched</div></div>
+            <div class="stat" id="statMissingBox" hidden><div class="value" id="statMissing">-</div><div class="label">Missing from library</div></div>
+        </div>
+        <div class="progress"><div id="progressFill"></div></div>
+        <div id="banner" class="banner" hidden></div>
+        <div id="exportResult" class="export-result" role="status" hidden></div>
+    </header>
+
+    <main>
+        <section class="panel list-panel">
+            <div class="filters">
+                <button class="tab active" data-filter="all">All</button>
+                <button class="tab" data-filter="unmatched">Unmatched</button>
+                <button class="tab" data-filter="matched">Matched</button>
+            </div>
+            <input id="listFilter" type="search" placeholder="Filter books...">
+            <div id="bookList" class="book-list"></div>
+        </section>
+
+        <section class="panel form-panel">
+            <div id="emptyState" class="empty">Select a book from the list.</div>
+
+            <div id="form" hidden>
+                <h2 id="bookTitle"></h2>
+                <div id="bookMeta" class="muted"></div>
+
+                <div id="suggestionBox" class="suggestion" hidden>
+                    <span>Suggested: <strong id="suggestionName"></strong> <span id="suggestionScore" class="muted"></span></span>
+                    <button id="btnAccept" class="btn small">Use suggestion</button>
+                </div>
+
+                <label class="field-label" for="dbSearch">Brigade in database</label>
+                <div class="search-wrap">
+                    <input id="dbSearch" type="text" autocomplete="off" placeholder="Search brigades by name...">
+                    <div id="dbResults" class="results" hidden></div>
+                </div>
+                <div id="chosen" class="chosen" hidden></div>
+
+                <div class="field-label">Campaign file to use</div>
+                <div id="fileTypes" class="file-types"></div>
+
+                <label class="field-label" for="notes">Notes</label>
+                <textarea id="notes" rows="3"></textarea>
+
+                <div class="buttons">
+                    <button id="btnSave" class="btn primary" disabled>Save match</button>
+                    <button id="btnUnmatch" class="btn danger">Remove match</button>
+                    <button id="btnImport" class="btn">Copy &amp; import campaign</button>
+                    <button id="btnNext" class="btn">Next unmatched</button>
+                </div>
+                <div id="message" class="message"></div>
+                <pre id="importResult" class="export-result" hidden></pre>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

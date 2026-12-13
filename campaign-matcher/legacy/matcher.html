@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campaign Brigade Matcher</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-box.warning {
+            border-left-color: #ff9800;
+        }
+
+        .stat-box.success {
+            border-left-color: #4caf50;
+        }
+
+        .stat-box .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-box .label {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        .brigade-list {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            max-height: 70vh;
+        }
+
+        .list-header {
+            background: #f5f5f5;
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .list-items {
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .brigade-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .brigade-item:hover {
+            background: #f9f9f9;
+        }
+
+        .brigade-item.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .brigade-item.mapped {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .brigade-item.mapped.active {
+            background: #2e7d32;
+            color: white;
+        }
+
+        .brigade-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .brigade-status {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 3px;
+        }
+
+        .matcher-form {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .form-section {
+            margin-bottom: 25px;
+        }
+
+        .form-section label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .campaign-folder {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .campaign-folder.empty {
+            color: #999;
+            font-style: italic;
+        }
+
+        .folder-name {
+            font-weight: bold;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .dropdown-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-top: none;
+            max-height: 300px;
+            overflow-y: auto;
+            border-radius: 0 0 6px 6px;
+            z-index: 10;
+            display: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .dropdown-list.active {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f5f5f5;
+            transition: background 0.2s;
+        }
+
+        .dropdown-item:hover {
+            background: #f5f5f5;
+        }
+
+        .dropdown-item.selected {
+            background: #e3f2fd;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .brigade-id {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .file-type-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .radio-option {
+            position: relative;
+        }
+
+        .radio-option input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+        }
+
+        .radio-label {
+            display: block;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .radio-option input[type="radio"]:checked + .radio-label {
+            border-color: #667eea;
+            background: #f0f4ff;
+            color: #667eea;
+        }
+
+        .selected-brigade {
+            background: #e8f5e9;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .selected-brigade.active {
+            display: block;
+        }
+
+        .selected-brigade .brigade-name {
+            font-weight: bold;
+            color: #2e7d32;
+        }
+
+        .selected-brigade .brigade-id {
+            color: #666;
+        }
+
+        .notes-textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-save {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-save:hover {
+            background: #45a049;
+        }
+
+        .btn-save:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-delete {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #da190b;
+        }
+
+        .btn-delete:disabled {
+            display: none;
+        }
+
+        .btn-next {
+            background: #667eea;
+            color: white;
+            grid-column: 1 / -1;
+        }
+
+        .btn-next:hover {
+            background: #5568d3;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 13px;
+        }
+
+        .message.success {
+            background: #c8e6c9;
+            color: #2e7d32;
+            display: block;
+        }
+
+        .message.error {
+            background: #ffcdd2;
+            color: #c62828;
+            display: block;
+        }
+
+        .no-brigades {
+            color: #999;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .complete-message {
+            background: #c8e6c9;
+            border-left: 4px solid #4caf50;
+            padding: 20px;
+            border-radius: 6px;
+            color: #2e7d32;
+        }
+
+        .complete-message h2 {
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .file-type-selector {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header with Statistics -->
+        <div class="header">
+            <h1>📋 Campaign Brigade Matcher</h1>
+            <p>Manually map unmatched campaign brigades to database records</p>
+            
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="value" id="totalUnmatched">-</div>
+                    <div class="label">Total Campaigns</div>
+                </div>
+                <div class="stat-box success">
+                    <div class="value" id="manuallyMapped">-</div>
+                    <div class="label">Matched</div>
+                </div>
+                <div class="stat-box warning">
+                    <div class="value" id="stillNeedMapping">-</div>
+                    <div class="label">Unmatched</div>
+                </div>
+                <div class="stat-box">
+                    <div class="value" id="completionPercentage">0%</div>
+                    <div class="label">Completion</div>
+                </div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Brigade List -->
+            <div class="brigade-list">
+                <div class="list-header">Unmatched Brigades</div>
+                <div class="list-items" id="brigadeListContainer">
+                    <div class="no-brigades">Loading brigades...</div>
+                </div>
+            </div>
+
+            <!-- Matcher Form -->
+            <div class="matcher-form">
+                <div id="completeMessage" class="complete-message" style="display: none;">
+                    <h2>✅ All brigades have been mapped!</h2>
+                    <p>All 37 unmatched brigades have been manually assigned. Your mappings are ready for import.</p>
+                    <p style="margin-top: 10px; font-size: 12px;">
+                        💾 Mappings saved to: <code>scripts/manual_campaign_mappings.json</code>
+                    </p>
+                </div>
+
+                <div id="formContainer" style="display: none;">
+                    <div id="message" class="message"></div>
+
+                    <div class="form-section">
+                        <label>Campaign Folder</label>
+                        <div class="campaign-folder empty" id="campaignFolder">
+                            Select a brigade from the list
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <label>Select Campaign File Type</label>
+                        <div class="file-type-selector">
+                            <div class="radio-option">
+                                <input type="radio" id="fileTypeNormal" name="fileType" value="normal" checked>
+                                <label class="radio-label" for="fileTypeNormal">
+                                    📄 Normal<br><span style="font-size: 11px;">brigade_campaign.json</span>
+                                </label>
+                            </div>
+                            <div class="radio-option">
+                                <input type="radio" id="fileTypeVerified" name="fileType" value="verified">
+                                <label class="radio-label" for="fileTypeVerified">
+                                    ✅ Verified<br><span style="font-size: 11px;">brigade_campaign_verified.json</span>
+                                </label>
+                            </div>
+                            <div class="radio-option">
+                                <input type="radio" id="fileTypeGrouped" name="fileType" value="grouped">
+                                <label class="radio-label" for="fileTypeGrouped">
+                                    📊 Grouped<br><span style="font-size: 11px;">brigade_campaign_grouped.json</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <label>Search & Select Brigade</label>
+                        <div class="search-container">
+                            <input 
+                                type="text" 
+                                class="search-input" 
+                                id="brigadeSearchInput" 
+                                placeholder="Type brigade name to search..."
+                            >
+                            <div class="dropdown-list" id="brigadeDropdown"></div>
+                        </div>
+                    </div>
+
+                    <div class="selected-brigade" id="selectedBrigade">
+                        <div class="brigade-name" id="selectedBrigadeName"></div>
+                        <div class="brigade-id" id="selectedBrigadeId"></div>
+                    </div>
+
+                    <div class="form-section">
+                        <label>Notes (optional)</label>
+                        <textarea class="notes-textarea" id="notesTextarea" placeholder="Add any notes about this mapping..."></textarea>
+                    </div>
+
+                    <div class="button-group">
+                        <button class="btn-save" id="btnSave">💾 Save Mapping</button>
+                        <button class="btn-delete" id="btnDelete">🗑️ Delete Mapping</button>
+                    </div>
+
+                    <div class="button-group">
+                        <button class="btn-next" id="btnNext">Next Brigade →</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/matcher.js"></script>
+</body>
+</html>

@@ -37,6 +37,15 @@ export function initializeMenuHandlers() {
         });
     }
 
+    // Campaign matcher opens in a new tab
+    const campaignMatcher = document.getElementById('toggleCampaignMatcher');
+    if (campaignMatcher) {
+        campaignMatcher.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.open('/campaign-matcher/', '_blank');
+        });
+    }
+
     // Add global Escape key listener for About modal (only once)
     if (!modalEscapeListenerAdded) {
         document.addEventListener('keydown', (e) => {

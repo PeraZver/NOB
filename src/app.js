@@ -8,6 +8,7 @@
  * Authors: Pero & Github Copilot
  */
 
+const path = require('path');
 const express = require('express');
 const config = require('./config/config');
 const { getGitVersionInfo } = require('./utils/gitVersion');
@@ -44,6 +45,10 @@ app.use('/api', campaignsRoutes);
 app.use('/api', crimesRoutes);
 app.use('/api', extractorRoutes);
 app.use('/api/overlays', overlaysRoutes);
+
+// Campaign matcher tool: UI at /campaign-matcher/, API at /campaign-matcher/api
+app.use('/campaign-matcher', express.static(path.join(__dirname, '../campaign-matcher/public')));
+app.use('/campaign-matcher/api', require('../campaign-matcher/server'));
 
 // Start server
 app.listen(port, () => {
