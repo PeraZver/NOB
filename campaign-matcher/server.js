@@ -1,16 +1,16 @@
 /**
  * server.js - Campaign Matcher: maps campaign books in the remote library to brigades in the NOB database.
  *
- * Run:  node campaign-matcher/server.js      (UI: http://localhost:3001)
- * Env:  MATCHER_PORT, CAMPAIGN_LIBRARY_PATH (plus DB_* from the project's .env)
+ * Mounted by the main server (src/app.js) at /campaign-matcher (UI) and
+ * /campaign-matcher/api (API), sharing its port and database pool.
+ * Env: CAMPAIGN_LIBRARY_PATH (DB_* come from the project's .env)
  */
 
+const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
-
 const express = require('express');
-const mysql = require('mysql2/promise');
+const pool = require('../src/db/pool');
 const lib = require('./lib');
 const { exportCampaigns } = require('./export');
 
@@ -109,10 +109,53 @@ router.post('/import-campaign', async (req, res) => {
         const { filename } = exported.copied[0];
         const file = path.join(CAMPAIGN_DESTINATION, filename);
         execFile(process.execPath, [IMPORT_SCRIPT, '-f', file], { cwd: PROJECT_ROOT, timeout: 120000 }, (error, stdout, stderr) => {
-            const output = `${stdout || ''}${stderr || ''}`.replace(/^\[dotenv.*\r?\n/gm, '').trim();
+            const output = `${stdout || ''}${stderr || ''}`.replace(/^(\[dotenv|Campaign record ).*\r?\n/gm, '').trim();
             if (error) return res.status(500).json({ error: `Import failed: ${output || error.message}`, filename });
             res.json({ filename, output });
         });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Rewrites brigade_<id>.json from the campaigns table, keeping any other top-level keys already in the file.
+router.post('/update-from-database', async (req, res) => {
+    try {
+        const { folder } = req.body || {};
+        const book = lib.loadStore().books[folder];
+        if (!book) return res.status(404).json({ error: 'Unknown book folder' });
+        if (book.status !== 'matched') return res.status(400).json({ error: 'Book is not matched' });
+
+        const id = Number(book.dbId);
+        const [brigades] = await pool.query('SELECT id, name FROM brigades WHERE id = ?', [id]);
+        if (brigades.length === 0) return res.status(400).json({ error: `Brigade ID ${id} not found in database` });
+
+        const [rows] = await pool.query(
+            `SELECT DATE_FORMAT(date, '%Y-%m-%d') AS date, place, ST_Y(geo_location) AS lat, ST_X(geo_location) AS lng,
+                    operation, division, division_id, note
+             FROM campaigns WHERE brigade_id = ? ORDER BY date, id`, [id]);
+
+        const filename = `brigade_${id}.json`;
+        const target = path.join(CAMPAIGN_DESTINATION, filename);
+        let campaign = {};
+        if (fs.existsSync(target)) {
+            try { campaign = JSON.parse(fs.readFileSync(target, 'utf8')) || {}; } catch (e) { campaign = {}; }
+        }
+        campaign.brigade_id = id;
+        campaign.brigade_name = brigades[0].name;
+        campaign.movements = rows.map(r => {
+            const m = { date: r.date, place: r.place };
+            if (r.lat != null && r.lng != null) m.coordinates = { lat: r.lat, lng: r.lng };
+            if (r.operation != null) m.operation = r.operation;
+            if (r.division != null) m.division = r.division;
+            if (r.division_id != null) m.division_id = r.division_id;
+            if (r.note != null) m.notes = r.note;
+            return m;
+        });
+
+        fs.mkdirSync(CAMPAIGN_DESTINATION, { recursive: true });
+        fs.writeFileSync(target, JSON.stringify(campaign, null, 2) + '\n');
+        res.json({ filename, count: rows.length });
     } catch (e) {
         res.status(500).json({ error: e.message });
     }

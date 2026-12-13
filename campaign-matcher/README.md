@@ -23,3 +23,5 @@ are not removed when a match is removed or changed.
 Run the export tests with `node --test campaign-matcher\export.test.js`.
 
 The **Copy & import campaign** button on a matched book copies only that book's campaign file (as above) and then imports it into the database by running `scripts\importCampaigns.js -f <file>` (no `--replace`, so existing rows are updated and new ones inserted).
+
+The **Update JSON from database** button does the reverse: it rewrites `brigade_<id>.json` from the brigade's rows in the `campaigns` table (ordered by date), keeping other top-level keys already in the file.

@@ -134,6 +134,7 @@ function selectBook(folder) {
     $('notes').value = book.notes || '';
     $('btnUnmatch').hidden = book.status !== 'matched';
     $('btnImport').hidden = book.status !== 'matched';
+    $('btnFromDb').hidden = book.status !== 'matched';
     $('importResult').hidden = true;
     renderFileTypes(book);
     setMessage('');
@@ -269,6 +270,27 @@ async function importCampaign() {
     }
 }
 
+async function updateFromDatabase() {
+    const book = selectedBook();
+    if (!book || book.status !== 'matched') return setMessage('Save a match first', false);
+    if (!confirm(`Overwrite the campaign JSON for "${book.folder}" with the current database content?`)) return;
+    const button = $('btnFromDb');
+    const result = $('importResult');
+    button.disabled = true;
+    result.hidden = false;
+    result.classList.remove('error');
+    result.textContent = 'Reading database...';
+    try {
+        const data = await api('api/update-from-database', { folder: book.folder });
+        result.textContent = `Wrote ${data.count} movements to ${data.filename}.`;
+    } catch (error) {
+        result.classList.add('error');
+        result.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
 async function saveMatch() {
     const book = selectedBook();
     const radio = document.querySelector('input[name="fileType"]:checked');
@@ -283,6 +305,7 @@ async function saveMatch() {
         renderList();
         $('btnUnmatch').hidden = false;
         $('btnImport').hidden = false;
+        $('btnFromDb').hidden = false;
         $('suggestionBox').hidden = true;
         setMessage(`Saved: ${book.folder} → ${data.book.dbName}`, true);
     } catch (e) {
@@ -351,6 +374,7 @@ function init() {
     $('btnSave').addEventListener('click', saveMatch);
     $('btnUnmatch').addEventListener('click', unmatch);
     $('btnImport').addEventListener('click', importCampaign);
+    $('btnFromDb').addEventListener('click', updateFromDatabase);
     $('btnNext').addEventListener('click', nextUnmatched);
     $('btnRescan').addEventListener('click', loadBooks);
     $('btnExport').addEventListener('click', exportCampaigns);
